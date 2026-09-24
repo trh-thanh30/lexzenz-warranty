@@ -116,6 +116,39 @@ describe('Contact submission use cases', () => {
     });
   });
 
+  it('normalizes an international Vietnamese phone before creating a submission', async () => {
+    repository.create.mockResolvedValue(baseSubmission);
+    const useCase = createSubmissionUseCase();
+
+    await useCase.execute({
+      consultationTopic: 'PRODUCT_CONSULTATION',
+      content: 'Toi can tu van phim cach nhiet cho xe.',
+      fullName: 'Nguyen Van A',
+      phone: '+84901234567',
+      provinceCode: '79',
+    });
+
+    expect(repository.create).toHaveBeenCalledWith(
+      expect.objectContaining({ phone: '0901234567' }),
+    );
+  });
+
+  it('rejects a random ten-digit phone outside the Vietnamese format', async () => {
+    const useCase = createSubmissionUseCase();
+
+    await expect(
+      useCase.execute({
+        consultationTopic: 'PRODUCT_CONSULTATION',
+        content: 'Toi can tu van phim cach nhiet cho xe.',
+        fullName: 'Nguyen Van A',
+        phone: '9999999999',
+        provinceCode: '79',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestError);
+
+    expect(repository.create).not.toHaveBeenCalled();
+  });
+
   it('rejects a non-numeric province code before creating a submission', async () => {
     const useCase = createSubmissionUseCase();
 

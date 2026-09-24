@@ -3,7 +3,7 @@ import {
   CONTACT_CONSULTATION_TOPICS,
   CONTACT_SUBMISSION_LIMITS,
   CONTACT_SUBMISSION_STATUSES,
-  PHONE_NUMBER_PATTERN,
+  VIETNAM_PHONE_NUMBER_PATTERN,
 } from '@repo/shared/constants';
 import { IsIn, IsOptional, IsString, Length, Matches } from 'class-validator';
 
@@ -23,7 +23,7 @@ export class CreateContactSubmissionDto {
     CONTACT_SUBMISSION_LIMITS.phone.min,
     CONTACT_SUBMISSION_LIMITS.phone.max,
   )
-  @Matches(PHONE_NUMBER_PATTERN)
+  @Matches(VIETNAM_PHONE_NUMBER_PATTERN)
   phone: string;
 
   @IsString()
