@@ -1,7 +1,7 @@
 import {
   CONTACT_CONSULTATION_TOPICS,
   CONTACT_SUBMISSION_LIMITS,
-  PHONE_NUMBER_PATTERN,
+  VIETNAM_PHONE_NUMBER_PATTERN,
 } from "@repo/shared/constants";
 import type { ContactConsultationTopic } from "@repo/shared";
 import { z } from "zod";
@@ -41,7 +41,7 @@ export function createContactMessageSchema(
       .trim()
       .min(CONTACT_SUBMISSION_LIMITS.phone.min, messages.phoneInvalid)
       .max(CONTACT_SUBMISSION_LIMITS.phone.max, messages.phoneInvalid)
-      .regex(PHONE_NUMBER_PATTERN, messages.phoneInvalid),
+      .regex(VIETNAM_PHONE_NUMBER_PATTERN, messages.phoneInvalid),
     provinceCode: z
       .string()
       .trim()

@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import test from "node:test";
+import { pathToFileURL } from "node:url";
 
 const webRoot = path.join(process.cwd(), "apps", "web");
 const globalStylesPath = path.join(webRoot, "app", "globals.css");
@@ -231,6 +232,44 @@ test("contact form enforces the same maximum lengths as the public API", async (
   assert.match(
     schemaSource,
     /\.max\(CONTACT_SUBMISSION_LIMITS\.content\.max,\s*messages\.contentMax\)/,
+  );
+});
+
+test("contact form only accepts ten-digit Vietnamese phone numbers", async () => {
+  const { createContactMessageSchema } = await import(
+    pathToFileURL(contactSchemaPath).href
+  );
+  const schema = createContactMessageSchema({
+    consultationTopicRequired: "required",
+    contentMax: "invalid",
+    contentMin: "invalid",
+    fullNameMax: "invalid",
+    fullNameMin: "invalid",
+    phoneInvalid: "invalid",
+    provinceRequired: "required",
+  });
+  const validValues = {
+    consultationTopic: "PRODUCT_CONSULTATION",
+    content: "Please contact me about a product.",
+    fullName: "Nguyen Van A",
+    provinceCode: "79",
+  };
+
+  assert.equal(
+    schema.safeParse({ ...validValues, phone: "0901234567" }).success,
+    true,
+  );
+  assert.equal(
+    schema.safeParse({ ...validValues, phone: "+84901234567" }).success,
+    true,
+  );
+  assert.equal(
+    schema.safeParse({ ...validValues, phone: "9999999999" }).success,
+    false,
+  );
+  assert.equal(
+    schema.safeParse({ ...validValues, phone: "090123456" }).success,
+    false,
   );
 });
 
