@@ -2,11 +2,11 @@ import { BadRequestError } from '@/common/response';
 import { GetVietnamProvinceUseCase } from '@/modules/locations/use-cases/get-vietnam-province.use-case';
 import { ContactSubmissionNotificationService } from '@/modules/contact-submissions/service/contact-submission-notification.service';
 import type { CreateContactSubmissionBody } from '@repo/shared';
-import { normalizePhoneNumber } from '@repo/shared/utils';
+import { normalizeVietnamPhoneNumber } from '@repo/shared/utils';
 import {
   CONTACT_CONSULTATION_TOPICS,
   CONTACT_SUBMISSION_LIMITS,
-  PHONE_NUMBER_PATTERN,
+  VIETNAM_PHONE_NUMBER_PATTERN,
 } from '@repo/shared/constants';
 import { Injectable } from '@nestjs/common';
 import { ContactSubmissionsRepository } from '../repository/contact-submissions.repository';
@@ -23,7 +23,7 @@ export class CreateContactSubmissionUseCase {
   async execute(input: CreateContactSubmissionBody) {
     const fullName = input.fullName.trim();
     const rawPhone = input.phone.trim();
-    const phone = normalizePhoneNumber(rawPhone);
+    const phone = normalizeVietnamPhoneNumber(rawPhone);
     const content = input.content.trim();
     const consultationTopic = input.consultationTopic;
     const provinceCode = input.provinceCode.trim();
@@ -43,7 +43,7 @@ export class CreateContactSubmissionUseCase {
     if (
       phone.length < CONTACT_SUBMISSION_LIMITS.phone.min ||
       phone.length > CONTACT_SUBMISSION_LIMITS.phone.max ||
-      !PHONE_NUMBER_PATTERN.test(rawPhone)
+      !VIETNAM_PHONE_NUMBER_PATTERN.test(rawPhone)
     ) {
       throw new BadRequestError('Phone number is invalid');
     }
