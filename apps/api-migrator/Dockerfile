@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM node:22-alpine AS builder
+FROM node:22.23.4-alpine3.24 AS builder
 
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
@@ -15,7 +15,7 @@ COPY apps/api-migrator/package.json ./apps/api-migrator/package.json
 RUN pnpm install --frozen-lockfile --prod --filter @repo/api-migrator --ignore-scripts \
   && pnpm --filter @repo/api-migrator rebuild @prisma/engines prisma
 
-FROM node:22-alpine AS runner
+FROM node:22.23.4-alpine3.24 AS runner
 
 RUN apk upgrade --no-cache \
   && apk add --no-cache ca-certificates libc6-compat openssl postgresql-client \
