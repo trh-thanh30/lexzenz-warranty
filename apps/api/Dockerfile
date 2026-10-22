@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM node:22-alpine AS base
+FROM node:22.23.4-alpine3.24 AS base
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 RUN corepack enable
@@ -28,7 +28,7 @@ RUN pnpm --config.auto-install-peers=false --filter @repo/api deploy --prod --no
 
 RUN cd /prod/api && /app/apps/api/node_modules/.bin/prisma generate
 
-FROM node:22-alpine AS runner
+FROM node:22.23.4-alpine3.24 AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production

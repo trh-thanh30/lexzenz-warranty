@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM node:22.23.2-alpine3.24 AS builder
+FROM node:22.23.4-alpine3.24 AS builder
 
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
@@ -14,7 +14,7 @@ COPY apps/api-pdf-renderer/package.json ./apps/api-pdf-renderer/package.json
 
 RUN pnpm install --frozen-lockfile --prod --filter @repo/api-pdf-renderer --ignore-scripts
 
-FROM node:22.23.2-alpine3.24 AS runner
+FROM node:22.23.4-alpine3.24 AS runner
 
 ENV NODE_ENV=production
 ENV PORT=3001
