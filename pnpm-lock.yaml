@@ -14,6 +14,7 @@ overrides:
   fast-uri@3: 3.1.6
   form-data: 4.0.6
   glob@10: 10.5.0
+  handlebars: 4.7.10
   hono: 4.12.25
   js-yaml: 5.2.2
   minimatch@3: 3.1.4
@@ -23,6 +24,7 @@ overrides:
   nanoid@3: 3.3.16
   picomatch: 4.0.4
   postcss: 8.5.18
+  proxy-addr: 2.0.8
   next@15.5.25>sharp: 0.35.0
   svgo: 4.0.2
   undici@6: 6.27.0
@@ -337,8 +339,8 @@ importers:
         specifier: ^10.3.0
         version: 10.6.2
       handlebars:
-        specifier: ^4.7.8
-        version: 4.7.9
+        specifier: 4.7.10
+        version: 4.7.10
       hbs:
         specifier: ^4.2.0
         version: 4.2.1
@@ -6641,8 +6643,8 @@ packages:
     resolution: {integrity: sha512-BBvQ/406p+4CZbTpCbVPSxfzrZrbnuWSP1ELYgyS6B+hNeKzgrdB4JczCa5VZUBQrDa9hUngm0KnexY6pJRN5Q==}
     engines: {node: ^12.22.0 || ^14.16.0 || ^16.0.0 || >=17.0.0}
 
-  handlebars@4.7.9:
-    resolution: {integrity: sha512-4E71E0rpOaQuJR2A3xDZ+GM1HyWYv1clR58tC8emQNeQe3RH7MAzSbat+V0wG78LQBo6m6bzSG/L4pBuCsgnUQ==}
+  handlebars@4.7.10:
+    resolution: {integrity: sha512-P5VJMVM7qgBn6vjXMw8WG9uVI+ncf2pi72j4de4yz5ZULLj2RGqLYaKOYGsgyrViQ0tePOVlN1tDCCXXtFqXKg==}
     engines: {node: '>=0.4.7'}
     hasBin: true
 
@@ -8814,8 +8816,8 @@ packages:
   proto-list@1.2.4:
     resolution: {integrity: sha512-vtK/94akxsTMhe0/cbfpR+syPuszcuwhqVjJq26CuNDgFGj682oRBXOP5MJpv2r7JtE8MsiepGIqvvOTBwn2vA==}
 
-  proxy-addr@2.0.7:
-    resolution: {integrity: sha512-llQsMLSUDUPT44jdrU/O37qlnifitDP+ZwrmmZcoSKyLKvtZxpyV0n2/bD/N4tBAAZ/gJEdZU7KMraoK1+XYAg==}
+  proxy-addr@2.0.8:
+    resolution: {integrity: sha512-5nnx0yGyVUcY6t9RnWcARWtwT9F1D8O9rt08htPvnd49W1IgZtmLkhu9WfMzQj1cFxjHIO6connUNVW5k7AVyQ==}
     engines: {node: '>= 0.10'}
 
   proxy-agent@6.5.0:
@@ -13836,7 +13838,7 @@ snapshots:
 
   '@types/hbs@4.0.5':
     dependencies:
-      handlebars: 4.7.9
+      handlebars: 4.7.10
 
   '@types/http-errors@2.0.5': {}
 
@@ -15990,7 +15992,7 @@ snapshots:
     dependencies:
       glob: 13.0.6
       graceful-fs: 4.2.11
-      handlebars: 4.7.9
+      handlebars: 4.7.10
 
   express-rate-limit@8.5.2(express@5.2.1):
     dependencies:
@@ -16018,7 +16020,7 @@ snapshots:
       on-finished: 2.4.1
       once: 1.4.0
       parseurl: 1.3.3
-      proxy-addr: 2.0.7
+      proxy-addr: 2.0.8
       qs: 6.15.2
       range-parser: 1.2.1
       router: 2.2.0
@@ -16502,7 +16504,7 @@ snapshots:
 
   graphql@16.14.0: {}
 
-  handlebars@4.7.9:
+  handlebars@4.7.10:
     dependencies:
       minimist: 1.2.8
       neo-async: 2.6.2
@@ -16555,7 +16557,7 @@ snapshots:
 
   hbs@4.2.1:
     dependencies:
-      handlebars: 4.7.9
+      handlebars: 4.7.10
       walk: 2.3.15
 
   headers-polyfill@5.0.1:
@@ -19383,7 +19385,7 @@ snapshots:
 
   proto-list@1.2.4: {}
 
-  proxy-addr@2.0.7:
+  proxy-addr@2.0.8:
     dependencies:
       forwarded: 0.2.0
       ipaddr.js: 1.9.1
@@ -20471,7 +20473,7 @@ snapshots:
     dependencies:
       bs-logger: 0.2.6
       fast-json-stable-stringify: 2.1.0
-      handlebars: 4.7.9
+      handlebars: 4.7.10
       jest: 30.4.2(@types/node@22.19.19)(ts-node@10.9.2(@swc/core@1.15.41(@swc/helpers@0.5.15))(@types/node@22.19.19)(typescript@5.9.2))
       json5: 2.2.3
       lodash.memoize: 4.1.2
