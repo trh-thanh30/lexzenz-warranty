@@ -2964,8 +2964,44 @@
       "WARRANTY_CLAIM_ASSIGNED_SERVICE_CENTER": "Service center assigned",
       "WARRANTY_CLAIM_SLA_BREACHED": "SLA breach warning",
       "WARRANTY_ACTIVATION_REQUEST_CREATED": "Warranty activation request created",
+      "CONTACT_SUBMISSION_CREATED": "New website contact",
       "SYSTEM_ALERT": "System alert",
       "ANNOUNCEMENT": "General announcement"
+    },
+    "systemMessages": {
+      "WARRANTY_ACTIVATION_REQUEST_CREATED": {
+        "title": "New warranty activation request",
+        "content": "Warranty activation request {requestCode} has been submitted."
+      },
+      "WARRANTY_CLAIM_CREATED": {
+        "title": "New warranty claim {claimCode}",
+        "content": "Warranty claim {claimCode} has been submitted."
+      },
+      "WARRANTY_CLAIM_STATUS_CHANGED": {
+        "title": "Warranty claim {claimCode} status updated",
+        "content": "Warranty claim {claimCode} moved from {fromStatus} to {toStatus}."
+      },
+      "WARRANTY_CLAIM_ASSIGNED_SERVICE_CENTER": {
+        "title": "Warranty claim {claimCode} assigned",
+        "content": "Warranty claim {claimCode} has been assigned to a service center."
+      },
+      "WARRANTY_CLAIM_SLA_BREACHED": {
+        "title": "Warranty claim {claimCode} is overdue",
+        "content": "Warranty claim {claimCode} has breached its SLA."
+      },
+      "CONTACT_SUBMISSION_CREATED": {
+        "title": "New contact submission from {fullName}",
+        "content": "A new consultation request has been submitted by {fullName}."
+      }
+    },
+    "claimStatuses": {
+      "SUBMITTED": "Submitted",
+      "REVIEWING": "Reviewing",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected",
+      "IN_REPAIR": "In repair",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled"
     },
     "statuses": {
       "ALL": "All statuses",

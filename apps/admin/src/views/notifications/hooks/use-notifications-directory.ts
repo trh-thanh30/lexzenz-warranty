@@ -18,6 +18,7 @@ import type {
   NotificationDeliveryStatusFilter,
   NotificationStatusFilter,
 } from "../notifications.types";
+import { resolveNotificationCenterTab } from "../notifications.utils";
 
 const PAGE_SIZE = 10;
 type UserNotificationFilters = {
@@ -42,7 +43,10 @@ export function useNotificationsDirectory() {
   const { user } = useAuth();
   const { role } = usePermissions();
   const canViewAdmin = role === "admin" || role === "moderator";
-  const [tab, setTab] = useState<NotificationCenterTab>("mine");
+  const [selectedTab, setSelectedTab] = useState<NotificationCenterTab | null>(
+    null,
+  );
+  const tab = resolveNotificationCenterTab(selectedTab, canViewAdmin);
   const userControls = useTableControls({
     initialFilters: USER_FILTERS,
     initialPageSize: PAGE_SIZE,
@@ -108,6 +112,10 @@ export function useNotificationsDirectory() {
   function clearAdminFilters() {
     adminControls.setSearch("");
     adminControls.setFilters(ADMIN_FILTERS);
+  }
+
+  function setTab(value: NotificationCenterTab) {
+    setSelectedTab(value);
   }
 
   return {

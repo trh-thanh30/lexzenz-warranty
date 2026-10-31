@@ -21,7 +21,7 @@ import {
 } from "@repo/ui";
 import { PaginationControls } from "@repo/ui/pagination-controls";
 import { StatePanel } from "@/src/components/common/state-panel";
-import { formatNotificationType } from "../notifications.utils";
+import { getNotificationPresentation } from "../notifications.utils";
 
 type AdminNotificationListProps = {
   data?: PaginatedResponse<AdminNotificationSummary>;
@@ -88,38 +88,41 @@ export function AdminNotificationList({
   return (
     <>
       <div className="space-y-3 lg:hidden">
-        {data.items.map((item) => (
-          <article
-            className="rounded-md border border-slate-200 p-4 dark:border-slate-800"
-            key={item.id}
-          >
-            <div className="flex flex-col items-start gap-2 sm:flex-row sm:justify-between sm:gap-3">
-              <h3 className="min-w-0 break-words font-medium">{item.title}</h3>
-              <DeliveryBadge status={item.deliveryStatus} />
-            </div>
-            <p className="mt-2 line-clamp-2 text-sm text-slate-500">
-              {item.content}
-            </p>
-            <dl className="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
-              <AdminField
-                label={t("type")}
-                value={formatNotificationType(item.type)}
-              />
-              <AdminField
-                label={t("scope")}
-                value={t(`scopes.${item.scope}`)}
-              />
-              <AdminField
-                label={t("recipients")}
-                value={String(item.recipientCount)}
-              />
-              <AdminField
-                label={t("createdAt")}
-                value={formatDate(item.createdAt, { locale, showTime: true })}
-              />
-            </dl>
-          </article>
-        ))}
+        {data.items.map((item) => {
+          const presentation = getNotificationPresentation(item, t);
+
+          return (
+            <article
+              className="rounded-md border border-slate-200 p-4 dark:border-slate-800"
+              key={item.id}
+            >
+              <div className="flex flex-col items-start gap-2 sm:flex-row sm:justify-between sm:gap-3">
+                <h3 className="min-w-0 break-words font-medium">
+                  {presentation.title}
+                </h3>
+                <DeliveryBadge status={item.deliveryStatus} />
+              </div>
+              <p className="mt-2 line-clamp-2 text-sm text-slate-500">
+                {presentation.content}
+              </p>
+              <dl className="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+                <AdminField label={t("type")} value={presentation.typeLabel} />
+                <AdminField
+                  label={t("scope")}
+                  value={t(`scopes.${item.scope}`)}
+                />
+                <AdminField
+                  label={t("recipients")}
+                  value={String(item.recipientCount)}
+                />
+                <AdminField
+                  label={t("createdAt")}
+                  value={formatDate(item.createdAt, { locale, showTime: true })}
+                />
+              </dl>
+            </article>
+          );
+        })}
       </div>
 
       <TableScroll className="hidden rounded-md border border-slate-200 dark:border-slate-800 lg:block">
@@ -136,32 +139,38 @@ export function AdminNotificationList({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {data.items.map((item) => (
-              <TableRow key={item.id}>
-                <TableCell>
-                  <div className="max-w-[22rem]">
-                    <p className="truncate font-medium">{item.title}</p>
-                    <p className="mt-1 truncate text-xs text-slate-500">
-                      {item.content}
-                    </p>
-                  </div>
-                </TableCell>
-                <TableCell>
-                  <Badge className="whitespace-nowrap" variant="secondary">
-                    {formatNotificationType(item.type)}
-                  </Badge>
-                </TableCell>
-                <TableCell>{t(`sources.${item.source}`)}</TableCell>
-                <TableCell>{t(`scopes.${item.scope}`)}</TableCell>
-                <TableCell>
-                  <DeliveryBadge status={item.deliveryStatus} />
-                </TableCell>
-                <TableCell>{item.recipientCount}</TableCell>
-                <TableCell className="whitespace-nowrap">
-                  {formatDate(item.createdAt, { locale, showTime: true })}
-                </TableCell>
-              </TableRow>
-            ))}
+            {data.items.map((item) => {
+              const presentation = getNotificationPresentation(item, t);
+
+              return (
+                <TableRow key={item.id}>
+                  <TableCell>
+                    <div className="max-w-[22rem]">
+                      <p className="truncate font-medium">
+                        {presentation.title}
+                      </p>
+                      <p className="mt-1 truncate text-xs text-slate-500">
+                        {presentation.content}
+                      </p>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <Badge className="whitespace-nowrap" variant="secondary">
+                      {presentation.typeLabel}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>{t(`sources.${item.source}`)}</TableCell>
+                  <TableCell>{t(`scopes.${item.scope}`)}</TableCell>
+                  <TableCell>
+                    <DeliveryBadge status={item.deliveryStatus} />
+                  </TableCell>
+                  <TableCell>{item.recipientCount}</TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    {formatDate(item.createdAt, { locale, showTime: true })}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
           </TableBody>
         </Table>
       </TableScroll>
