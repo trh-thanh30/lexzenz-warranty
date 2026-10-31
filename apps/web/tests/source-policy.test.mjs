@@ -428,8 +428,8 @@ test("frontend runtimes retain patched framework and image-processing dependenci
     ]);
     assert.equal(
       appPackage.dependencies.next,
-      "15.5.25",
-      `${app} must use the patched Next.js 15.5.25 backport`,
+      "15.5.28",
+      `${app} must use the patched Next.js 15.5.28 backport`,
     );
     assert.match(
       dockerfile,
@@ -438,7 +438,7 @@ test("frontend runtimes retain patched framework and image-processing dependenci
     );
   }
 
-  assert.equal(rootPackage.pnpm?.overrides?.["next@15.5.25>sharp"], "0.35.0");
+  assert.equal(rootPackage.pnpm?.overrides?.["next@15.5.28>sharp"], "0.35.5");
 });
 
 test("frontend images bake the public API URL into browser bundles", async () => {
