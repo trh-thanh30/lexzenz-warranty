@@ -1,17 +1,5 @@
 "use client";
 
-import { Bell, CheckCheck, Inbox, RefreshCw } from "lucide-react";
-import { useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
-import { formatDate } from "@repo/shared";
-import {
-  Badge,
-  Button,
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-  Skeleton,
-} from "@repo/ui";
 import { useAuth } from "@/src/app/providers/auth-provider";
 import {
   useMarkAllNotificationsRead,
@@ -21,7 +9,19 @@ import {
 } from "@/src/hooks/use-notifications";
 import { useToast } from "@/src/hooks/use-toast";
 import { Link } from "@/src/i18n/navigation";
-import { formatNotificationType } from "@/src/views/notifications/notifications.utils";
+import { getNotificationPresentation } from "@/src/views/notifications/notifications.utils";
+import { formatDate } from "@repo/shared";
+import {
+  Badge,
+  Button,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  Skeleton,
+} from "@repo/ui";
+import { Bell, CheckCheck, Inbox, RefreshCw } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { useState } from "react";
 
 export function NotificationBell() {
   const t = useTranslations("Notifications");
@@ -149,46 +149,53 @@ export function NotificationBell() {
               {t("loadError")}
             </div>
           ) : recentQuery.data?.items.length ? (
-            recentQuery.data.items.map((item) => (
-              <button
-                className="flex w-full min-w-0 gap-2 border-b border-slate-100 px-3 py-3 text-left transition-colors last:border-0 hover:bg-slate-50 dark:border-slate-900 dark:hover:bg-slate-900/60 sm:gap-3 sm:px-4"
-                disabled={markReadMutation.isPending}
-                key={item.id}
-                onClick={() => {
-                  if (item.status === "UNREAD") {
-                    void markRead(item.notification.id);
-                  }
-                }}
-                type="button"
-              >
-                <span
-                  className={
-                    item.status === "UNREAD"
-                      ? "mt-2 size-2 shrink-0 rounded-full bg-blue-600"
-                      : "mt-2 size-2 shrink-0 rounded-full bg-slate-300 dark:bg-slate-700"
-                  }
-                />
-                <span className="min-w-0 flex-1">
-                  <span className="flex min-w-0 flex-col items-start gap-1 sm:flex-row sm:justify-between sm:gap-2">
-                    <span className="line-clamp-2 min-w-0 text-sm font-medium sm:truncate">
-                      {item.notification.title}
+            recentQuery.data.items.map((item) => {
+              const presentation = getNotificationPresentation(
+                item.notification,
+                t,
+              );
+
+              return (
+                <button
+                  className="flex w-full min-w-0 gap-2 border-b border-slate-100 px-3 py-3 text-left transition-colors last:border-0 hover:bg-slate-50 dark:border-slate-900 dark:hover:bg-slate-900/60 sm:gap-3 sm:px-4"
+                  disabled={markReadMutation.isPending}
+                  key={item.id}
+                  onClick={() => {
+                    if (item.status === "UNREAD") {
+                      void markRead(item.notification.id);
+                    }
+                  }}
+                  type="button"
+                >
+                  <span
+                    className={
+                      item.status === "UNREAD"
+                        ? "mt-2 size-2 shrink-0 rounded-full bg-blue-600"
+                        : "mt-2 size-2 shrink-0 rounded-full bg-slate-300 dark:bg-slate-700"
+                    }
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex min-w-0 flex-col items-start gap-1">
+                      <span className="line-clamp-2 min-w-0 text-sm font-medium sm:truncate">
+                        {presentation.title}
+                      </span>
+                      <Badge
+                        className="max-w-full shrink-0 truncate"
+                        variant="secondary"
+                      >
+                        {presentation.typeLabel}
+                      </Badge>
                     </span>
-                    <Badge
-                      className="max-w-full shrink-0 truncate"
-                      variant="secondary"
-                    >
-                      {formatNotificationType(item.notification.type)}
-                    </Badge>
+                    <span className="mt-1 line-clamp-2 text-xs leading-5 text-slate-500 dark:text-slate-400">
+                      {presentation.content}
+                    </span>
+                    <span className="mt-1 block text-xs text-slate-400">
+                      {formatDate(item.deliveredAt, { locale, showTime: true })}
+                    </span>
                   </span>
-                  <span className="mt-1 line-clamp-2 text-xs leading-5 text-slate-500 dark:text-slate-400">
-                    {item.notification.content}
-                  </span>
-                  <span className="mt-1 block text-xs text-slate-400">
-                    {formatDate(item.deliveredAt, { locale, showTime: true })}
-                  </span>
-                </span>
-              </button>
-            ))
+                </button>
+              );
+            })
           ) : (
             <div className="flex flex-col items-center px-5 py-8 text-center">
               <Inbox className="size-6 text-slate-400" />

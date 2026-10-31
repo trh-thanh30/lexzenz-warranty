@@ -89,7 +89,7 @@
     "worker:activation-labels:dev": "pnpm --filter @repo/api start:worker:activation-labels",
     "worker:activation-labels:prod": "pnpm --filter @repo/api start:worker:activation-labels:prod",
     "infra:dev:up": "docker compose -f docker-compose.dev.yml --env-file .env.development up -d db redis minio minio-init pdf-renderer",
-    "infra:dev:up:deps": "docker compose -f docker-compose.dev.yml --env-file .env.development up -d db redis minio minio-init",
+    "infra:dev:up:deps": "docker compose -f docker-compose.dev.yml --env-file .env.development up -d db redis",
     "infra:dev:up:no-build": "docker compose -f docker-compose.dev.yml --env-file .env.development up -d --no-build db redis minio minio-init pdf-renderer",
     "infra:dev:down": "docker compose -f docker-compose.dev.yml --env-file .env.development down",
     "infra:dev:logs": "docker compose -f docker-compose.dev.yml --env-file .env.development logs -f",

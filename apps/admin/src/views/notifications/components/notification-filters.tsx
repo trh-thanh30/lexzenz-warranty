@@ -9,6 +9,7 @@ import type {
   NotificationDeliveryStatusFilter,
   NotificationStatusFilter,
 } from "../notifications.types";
+import { getNotificationTypeLabel } from "../notifications.utils";
 
 type NotificationFiltersProps = {
   deliveryStatus?: NotificationDeliveryStatusFilter;
@@ -52,34 +53,10 @@ export function NotificationFilters({
         onValueChange={onTypeChange}
         options={[
           { label: t("types.ALL"), value: "" },
-          {
-            label: t("types.WARRANTY_CLAIM_CREATED"),
-            value: NOTIFICATION_TYPES.WARRANTY_CLAIM_CREATED,
-          },
-          {
-            label: t("types.WARRANTY_CLAIM_STATUS_CHANGED"),
-            value: NOTIFICATION_TYPES.WARRANTY_CLAIM_STATUS_CHANGED,
-          },
-          {
-            label: t("types.WARRANTY_CLAIM_ASSIGNED_SERVICE_CENTER"),
-            value: NOTIFICATION_TYPES.WARRANTY_CLAIM_ASSIGNED_SERVICE_CENTER,
-          },
-          {
-            label: t("types.WARRANTY_CLAIM_SLA_BREACHED"),
-            value: NOTIFICATION_TYPES.WARRANTY_CLAIM_SLA_BREACHED,
-          },
-          {
-            label: t("types.WARRANTY_ACTIVATION_REQUEST_CREATED"),
-            value: NOTIFICATION_TYPES.WARRANTY_ACTIVATION_REQUEST_CREATED,
-          },
-          {
-            label: t("types.SYSTEM_ALERT"),
-            value: NOTIFICATION_TYPES.SYSTEM_ALERT,
-          },
-          {
-            label: t("types.ANNOUNCEMENT"),
-            value: NOTIFICATION_TYPES.ANNOUNCEMENT,
-          },
+          ...Object.values(NOTIFICATION_TYPES).map((notificationType) => ({
+            label: getNotificationTypeLabel(notificationType, t),
+            value: notificationType,
+          })),
         ]}
         value={type}
       />

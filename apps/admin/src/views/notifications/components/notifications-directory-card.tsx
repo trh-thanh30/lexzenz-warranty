@@ -57,12 +57,6 @@ export function NotificationsDirectoryCard({
       value={tab}
     >
       <TabsList className="grid h-auto w-full grid-cols-1 gap-1 sm:inline-flex sm:h-10 sm:w-auto">
-        <TabsTrigger
-          className="h-9 min-w-0 whitespace-normal px-2 text-center leading-tight sm:h-8 sm:whitespace-nowrap sm:px-3"
-          value="mine"
-        >
-          {t("myNotifications")}
-        </TabsTrigger>
         {canViewAdmin ? (
           <TabsTrigger
             className="h-9 min-w-0 whitespace-normal px-2 text-center leading-tight sm:h-8 sm:whitespace-nowrap sm:px-3"
@@ -71,6 +65,12 @@ export function NotificationsDirectoryCard({
             {t("adminNotifications")}
           </TabsTrigger>
         ) : null}
+        <TabsTrigger
+          className="h-9 min-w-0 whitespace-normal px-2 text-center leading-tight sm:h-8 sm:whitespace-nowrap sm:px-3"
+          value="mine"
+        >
+          {t("myNotifications")}
+        </TabsTrigger>
       </TabsList>
 
       <TabsContent value="mine">

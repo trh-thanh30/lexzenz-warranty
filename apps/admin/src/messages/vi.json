@@ -2964,8 +2964,44 @@
       "WARRANTY_CLAIM_ASSIGNED_SERVICE_CENTER": "Phân công trạm bảo hành",
       "WARRANTY_CLAIM_SLA_BREACHED": "Cảnh báo quá hạn xử lý (SLA)",
       "WARRANTY_ACTIVATION_REQUEST_CREATED": "Yêu cầu kích hoạt bảo hành mới",
+      "CONTACT_SUBMISSION_CREATED": "Liên hệ mới từ website",
       "SYSTEM_ALERT": "Cảnh báo hệ thống",
       "ANNOUNCEMENT": "Thông báo chung"
+    },
+    "systemMessages": {
+      "WARRANTY_ACTIVATION_REQUEST_CREATED": {
+        "title": "Yêu cầu kích hoạt bảo hành mới",
+        "content": "Yêu cầu kích hoạt bảo hành {requestCode} đã được gửi."
+      },
+      "WARRANTY_CLAIM_CREATED": {
+        "title": "Yêu cầu bảo hành mới {claimCode}",
+        "content": "Yêu cầu bảo hành {claimCode} đã được gửi."
+      },
+      "WARRANTY_CLAIM_STATUS_CHANGED": {
+        "title": "Trạng thái yêu cầu {claimCode} đã được cập nhật",
+        "content": "Yêu cầu bảo hành {claimCode} đã chuyển từ {fromStatus} sang {toStatus}."
+      },
+      "WARRANTY_CLAIM_ASSIGNED_SERVICE_CENTER": {
+        "title": "Đã phân công xử lý yêu cầu {claimCode}",
+        "content": "Yêu cầu bảo hành {claimCode} đã được phân công cho trung tâm bảo hành."
+      },
+      "WARRANTY_CLAIM_SLA_BREACHED": {
+        "title": "Yêu cầu {claimCode} đã quá hạn xử lý",
+        "content": "Yêu cầu bảo hành {claimCode} đã vượt quá thời hạn xử lý (SLA)."
+      },
+      "CONTACT_SUBMISSION_CREATED": {
+        "title": "Liên hệ mới từ {fullName}",
+        "content": "{fullName} vừa gửi một yêu cầu tư vấn mới từ website."
+      }
+    },
+    "claimStatuses": {
+      "SUBMITTED": "Đã gửi",
+      "REVIEWING": "Đang xem xét",
+      "APPROVED": "Đã duyệt",
+      "REJECTED": "Từ chối",
+      "IN_REPAIR": "Đang sửa chữa",
+      "COMPLETED": "Hoàn tất",
+      "CANCELLED": "Đã hủy"
     },
     "statuses": {
       "ALL": "Tất cả trạng thái",

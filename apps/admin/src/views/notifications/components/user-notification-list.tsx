@@ -10,7 +10,7 @@ import {
 import { Badge, Button, Skeleton } from "@repo/ui";
 import { PaginationControls } from "@repo/ui/pagination-controls";
 import { StatePanel } from "@/src/components/common/state-panel";
-import { formatNotificationType } from "../notifications.utils";
+import { getNotificationPresentation } from "../notifications.utils";
 
 type UserNotificationListProps = {
   data?: PaginatedResponse<UserNotificationSummary>;
@@ -85,64 +85,71 @@ export function UserNotificationList({
   return (
     <>
       <div className="divide-y divide-slate-200 rounded-md border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
-        {data.items.map((item) => (
-          <article
-            className={
-              item.status === "UNREAD"
-                ? "bg-blue-50/50 p-3 dark:bg-blue-950/20 sm:p-5"
-                : "p-3 sm:p-5"
-            }
-            key={item.id}
-          >
-            <div className="flex min-w-0 items-start gap-2 sm:gap-3">
-              <span
-                className={
-                  item.status === "UNREAD"
-                    ? "mt-2 size-2 shrink-0 rounded-full bg-blue-600"
-                    : "mt-2 size-2 shrink-0 rounded-full bg-slate-300 dark:bg-slate-700"
-                }
-              />
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="min-w-0">
-                    <h3 className="break-words font-medium text-slate-950 dark:text-slate-50">
-                      {item.notification.title}
-                    </h3>
-                    <p className="mt-1 break-words text-sm leading-6 text-slate-600 dark:text-slate-300">
-                      {item.notification.content}
-                    </p>
-                  </div>
-                  <Badge
-                    className="max-w-full whitespace-normal break-words text-left leading-4"
-                    variant="secondary"
-                  >
-                    {formatNotificationType(item.notification.type)}
-                  </Badge>
-                </div>
-                <div className="mt-3 flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {formatDate(item.deliveredAt, { locale, showTime: true })}
-                  </p>
-                  {item.status === "UNREAD" ? (
-                    <Button
-                      disabled={isMarkingRead}
-                      onClick={() => onMarkRead(item.notification.id)}
-                      size="sm"
-                      variant="ghost"
+        {data.items.map((item) => {
+          const presentation = getNotificationPresentation(
+            item.notification,
+            t,
+          );
+
+          return (
+            <article
+              className={
+                item.status === "UNREAD"
+                  ? "bg-blue-50/50 p-3 dark:bg-blue-950/20 sm:p-5"
+                  : "p-3 sm:p-5"
+              }
+              key={item.id}
+            >
+              <div className="flex min-w-0 items-start gap-2 sm:gap-3">
+                <span
+                  className={
+                    item.status === "UNREAD"
+                      ? "mt-2 size-2 shrink-0 rounded-full bg-blue-600"
+                      : "mt-2 size-2 shrink-0 rounded-full bg-slate-300 dark:bg-slate-700"
+                  }
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="min-w-0">
+                      <h3 className="break-words font-medium text-slate-950 dark:text-slate-50">
+                        {presentation.title}
+                      </h3>
+                      <p className="mt-1 break-words text-sm leading-6 text-slate-600 dark:text-slate-300">
+                        {presentation.content}
+                      </p>
+                    </div>
+                    <Badge
+                      className="max-w-full whitespace-normal break-words text-left leading-4"
+                      variant="secondary"
                     >
-                      <Check className="size-4" />
-                      {t("markRead")}
-                    </Button>
-                  ) : (
-                    <span className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
-                      {t("statuses.READ")}
-                    </span>
-                  )}
+                      {presentation.typeLabel}
+                    </Badge>
+                  </div>
+                  <div className="mt-3 flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      {formatDate(item.deliveredAt, { locale, showTime: true })}
+                    </p>
+                    {item.status === "UNREAD" ? (
+                      <Button
+                        disabled={isMarkingRead}
+                        onClick={() => onMarkRead(item.notification.id)}
+                        size="sm"
+                        variant="ghost"
+                      >
+                        <Check className="size-4" />
+                        {t("markRead")}
+                      </Button>
+                    ) : (
+                      <span className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                        {t("statuses.READ")}
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
-          </article>
-        ))}
+            </article>
+          );
+        })}
       </div>
       <div className="sm:hidden">
         <PaginationControls
