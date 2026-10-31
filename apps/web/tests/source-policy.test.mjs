@@ -734,8 +734,11 @@ test("database migrations use a dedicated disposable image", async () => {
     migratorDockerfile,
     /pnpm --filter @repo\/api-migrator rebuild @prisma\/engines prisma/,
   );
-  assert.match(migratorDockerfile, /FROM node:22-alpine AS builder/);
-  assert.match(migratorDockerfile, /FROM node:22-alpine AS runner/);
+  assert.match(
+    migratorDockerfile,
+    /FROM node:22\.23\.4-alpine3\.24 AS builder/,
+  );
+  assert.match(migratorDockerfile, /FROM node:22\.23\.4-alpine3\.24 AS runner/);
   assert.match(
     migratorDockerfile,
     /COPY --from=builder .*\/app\/node_modules .*\/node_modules/,
@@ -834,7 +837,7 @@ test("container runtime stages match the production ports documented for deploym
     const runtimeStage =
       app === "api"
         ? dockerfile.match(
-            /FROM (?:base|node:22-alpine) AS runner[\s\S]*?(?=\nFROM |$)/,
+            /FROM (?:base|node:22\.23\.4-alpine3\.24) AS runner[\s\S]*?(?=\nFROM |$)/,
           )?.[0]
         : dockerfile;
 
