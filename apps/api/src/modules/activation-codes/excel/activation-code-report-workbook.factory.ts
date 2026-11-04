@@ -22,6 +22,7 @@ export async function createActivationCodeReportWorkbook(
   const worksheet = addDataWorksheet(workbook, {
     name: 'Mã kích hoạt',
     columns: [
+      { key: 'activationCode', header: 'Mã kích hoạt', width: 28 },
       { key: 'batchCode', header: 'Lô mã', width: 28 },
       { key: 'batchName', header: 'Tên lô mã', width: 32 },
       { key: 'productSku', header: 'SKU sản phẩm', width: 24 },
