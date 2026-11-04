@@ -1032,6 +1032,7 @@ export class ActivationCodeBatchesRepository {
       take: 50000,
       select: {
         id: true,
+        code_ciphertext: true,
         status: true,
         created_at: true,
         expires_at: true,
@@ -1042,6 +1043,12 @@ export class ActivationCodeBatchesRepository {
             batch_name: true,
             product_sku: true,
             product_name: true,
+          },
+        },
+        product: {
+          select: {
+            product_code: true,
+            display_name: true,
           },
         },
         request: {
@@ -1056,10 +1063,14 @@ export class ActivationCodeBatchesRepository {
 
     return rows.map((row) => ({
       id: row.id,
+      activationCode: this.crypto.decrypt(row.code_ciphertext),
       batchCode: row.batch.batch_code,
       batchName: row.batch.batch_name,
-      productSku: row.batch.product_sku,
-      productName: row.batch.product_name,
+      productSku: row.product?.product_code ?? row.batch.product_sku,
+      productName:
+        row.product?.display_name ??
+        row.product?.product_code ??
+        row.batch.product_name,
       status: row.status,
       createdAt: row.created_at,
       expiresAt: row.expires_at,

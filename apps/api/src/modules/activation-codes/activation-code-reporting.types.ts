@@ -26,6 +26,7 @@ export type ActivationCodeReportQueryResult = {
 
 export type ActivationCodeReportRow = {
   id: string;
+  activationCode: string;
   batchCode: string;
   batchName: string;
   productSku: string | null;
