@@ -4,6 +4,8 @@ export type ActivationCodePrintJobStatus =
   | "COMPLETED"
   | "FAILED";
 
+export type ActivationLabelPrintMode = "A4_SHEET" | "THERMAL_ROLL";
+
 export type ActivationCodePrintJob = {
   id: string;
   batch_id: string;

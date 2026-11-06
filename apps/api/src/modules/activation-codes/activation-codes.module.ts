@@ -3,6 +3,7 @@ import { AssetsModule } from '@/modules/assets/assets.module';
 import { ActivationCodesController } from '@/modules/activation-codes/activation-codes.controller';
 import { ActivationCodeBatchesRepository } from '@/modules/activation-codes/repository/activation-code-batches.repository';
 import { ActivationCodeCryptoService } from '@/modules/activation-codes/services/activation-code-crypto.service';
+import { ActivationLabelQrService } from '@/modules/activation-codes/services/activation-label-qr.service';
 import { CreateActivationCodeBatchUseCase } from '@/modules/activation-codes/use-cases/create-activation-code-batch.use-case';
 import { GenerateActivationCodeUseCase } from '@/modules/activation-codes/use-cases/generate-activation-code.use-case';
 import { SystemConfigModule } from '@/modules/system-config/system-config.module';
@@ -31,9 +32,12 @@ import { ExtendActivationCodeExpiryUseCase } from '@/modules/activation-codes/us
 import { ExtendActivationCodeBatchExpiryUseCase } from '@/modules/activation-codes/use-cases/extend-activation-code-batch-expiry.use-case';
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { clientConfig } from '@/config';
 
 @Module({
   imports: [
+    ConfigModule.forFeature(clientConfig),
     PrismaModule,
     AssetsModule,
     BullModule.registerQueue({ name: 'activation-label-print' }),
@@ -44,6 +48,7 @@ import { Module } from '@nestjs/common';
   providers: [
     ActivationCodeBatchesRepository,
     ActivationCodeCryptoService,
+    ActivationLabelQrService,
     GenerateActivationCodeUseCase,
     CreateActivationCodeBatchUseCase,
     RevokeActivationCodeUseCase,
@@ -69,6 +74,10 @@ import { Module } from '@nestjs/common';
     ExtendActivationCodeExpiryUseCase,
     ExtendActivationCodeBatchExpiryUseCase,
   ],
-  exports: [ActivationCodeBatchesRepository, ActivationCodeCryptoService],
+  exports: [
+    ActivationCodeBatchesRepository,
+    ActivationCodeCryptoService,
+    ActivationLabelQrService,
+  ],
 })
 export class ActivationCodesModule {}
