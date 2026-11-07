@@ -119,6 +119,14 @@ function ActivationCodePrintJobItem({
           <p className="truncate text-sm text-slate-500 dark:text-slate-400">
             {tracked.batchCode} · {job.from_index}–{job.to_index}
           </p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            <span className="inline-flex rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+              {t(`printLabelTypes.${job.label_type ?? "TEXT"}`)}
+            </span>
+            <span className="inline-flex rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+              {t(`printModes.${job.print_mode ?? "A4_SHEET"}`)}
+            </span>
+          </div>
         </div>
         <div className="flex shrink-0 items-center gap-1 self-end empty:hidden sm:self-auto">
           {job.status === "COMPLETED" ? (

@@ -223,6 +223,7 @@ export class ActivationCodesController {
       from: query.from,
       labelHeightMm: query.labelHeightMm,
       labelWidthMm: query.labelWidthMm,
+      labelType: query.labelType,
       printMode: query.printMode,
       requestedById: user.id,
       to: query.to,

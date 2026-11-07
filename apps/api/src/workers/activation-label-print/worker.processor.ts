@@ -46,6 +46,7 @@ export class ActivationLabelPrintProcessor extends WorkerHost {
         from: printJob.from_index,
         labelHeightMm: printJob.label_height_mm,
         labelWidthMm: printJob.label_width_mm,
+        labelType: printJob.label_type,
         printMode: printJob.print_mode,
         onProgress: async (progressPercent) => {
           await Promise.all([

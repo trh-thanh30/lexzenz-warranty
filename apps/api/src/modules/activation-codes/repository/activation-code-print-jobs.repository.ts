@@ -1,7 +1,10 @@
 import { PrismaService } from '@/database/prisma/prisma.service';
 import { Injectable } from '@nestjs/common';
 import { activation_code_print_job_status } from '@prisma/client';
-import type { ActivationLabelPrintMode } from '@repo/shared';
+import type {
+  ActivationLabelPrintMode,
+  ActivationLabelType,
+} from '@repo/shared';
 
 @Injectable()
 export class ActivationCodePrintJobsRepository {
@@ -27,6 +30,7 @@ export class ActivationCodePrintJobsRepository {
     idempotencyKey: string;
     labelHeightMm: number;
     labelWidthMm: number;
+    labelType: ActivationLabelType;
     printMode: ActivationLabelPrintMode;
     requestedById: string;
     templateVersion: number;
@@ -40,6 +44,7 @@ export class ActivationCodePrintJobsRepository {
         from_index: input.from,
         label_height_mm: input.labelHeightMm,
         label_width_mm: input.labelWidthMm,
+        label_type: input.labelType,
         print_mode: input.printMode,
         template_version: input.templateVersion,
         to_index: input.to,

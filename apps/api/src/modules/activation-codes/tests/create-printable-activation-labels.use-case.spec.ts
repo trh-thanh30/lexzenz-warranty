@@ -38,7 +38,12 @@ describe('CreatePrintableActivationLabelsUseCase', () => {
       crypto,
       pdfRenderer,
       qr,
-    ).execute('batch-id', { from: 1, onProgress, to: 1 });
+    ).execute('batch-id', {
+      from: 1,
+      labelType: 'QR',
+      onProgress,
+      to: 1,
+    });
 
     expect(crypto.decrypt).toHaveBeenCalledWith('cipher-1');
     expect(crypto.decrypt).not.toHaveBeenCalledWith('cipher-2');
@@ -46,7 +51,7 @@ describe('CreatePrintableActivationLabelsUseCase', () => {
     expect(pdfRenderer.createPdf).toHaveBeenCalledWith(
       expect.stringContaining('<svg data-code="SP-1"></svg>'),
     );
-    expect(result.filename).toBe('ACB-20260831-ABC-labels.pdf');
+    expect(result.filename).toBe('ACB-20260831-ABC-qr-labels.pdf');
     expect(result.pdf.subarray(0, 5).toString()).toBe('%PDF-');
     expect(onProgress.mock.calls.map(([progress]) => progress)).toEqual([
       25, 40, 80,
@@ -135,7 +140,9 @@ describe('CreatePrintableActivationLabelsUseCase', () => {
       qr,
     );
 
-    await expect(useCase.execute('batch-id')).rejects.toThrow('QR failed');
+    await expect(
+      useCase.execute('batch-id', { labelType: 'QR' }),
+    ).rejects.toThrow('QR failed');
     expect(pdfRenderer.createPdf).not.toHaveBeenCalled();
   });
 
@@ -166,7 +173,7 @@ describe('CreatePrintableActivationLabelsUseCase', () => {
       } as never,
       pdfRenderer,
       qr,
-    ).execute('batch-id', { onProgress });
+    ).execute('batch-id', { labelType: 'QR', onProgress });
 
     expect(qr.createSvg).toHaveBeenCalledTimes(100);
     expect(onProgress.mock.calls.map(([progress]) => progress)).toEqual([
@@ -200,6 +207,7 @@ describe('CreatePrintableActivationLabelsUseCase', () => {
       } as never,
     ).execute('batch-id', {
       labelHeightMm: 30,
+      labelType: 'QR',
       labelWidthMm: 50,
       printMode: 'THERMAL_ROLL',
     });
@@ -209,5 +217,34 @@ describe('CreatePrintableActivationLabelsUseCase', () => {
     );
     const html = (pdfRenderer.createPdf as jest.Mock).mock.calls[0][0];
     expect(html.match(/class="sheet"/g) ?? []).toHaveLength(2);
+  });
+
+  it('does not generate QR images for the legacy text label type', async () => {
+    const repository = {
+      findWithCodes: jest.fn().mockResolvedValue({
+        batch_code: 'ACB',
+        expires_at: new Date('2027-02-28T00:00:00Z'),
+        codes: [{ code_ciphertext: 'cipher-1' }],
+      }),
+    } as unknown as ActivationCodeBatchesRepository;
+    const pdfRenderer = {
+      createPdf: jest.fn().mockResolvedValue(Buffer.from('%PDF-test')),
+    } as unknown as HtmlPdfRendererService;
+    const qr = {
+      createSvg: jest.fn(),
+    } as unknown as ActivationLabelQrService;
+
+    const result = await new CreatePrintableActivationLabelsUseCase(
+      repository,
+      { decrypt: jest.fn().mockReturnValue('SP-1') } as never,
+      pdfRenderer,
+      qr,
+    ).execute('batch-id', { labelType: 'TEXT' });
+
+    expect(qr.createSvg).not.toHaveBeenCalled();
+    expect(pdfRenderer.createPdf).toHaveBeenCalledWith(
+      expect.stringContaining('label--text'),
+    );
+    expect(result.filename).toBe('ACB-labels.pdf');
   });
 });

@@ -29,7 +29,7 @@ model User {
   permissions                           UserPermission[]
   customer_profile                      Customer?
   owned_products                        ProductOwnership[]
-  warranty_ownerships                   WarrantyOwnership[]                @relation("WarrantyOwnershipOwnerUser")
+  warranty_ownerships                   WarrantyOwnership[]                 @relation("WarrantyOwnershipOwnerUser")
   warranty_claim_changes                WarrantyClaimStatusHistory[]        @relation("WarrantyClaimStatusChangedBy")
   warranty_claim_service_center_changes WarrantyClaimServiceCenterHistory[] @relation("WarrantyClaimServiceCenterChangedBy")
   reviewed_warranty_activation_requests WarrantyActivationRequest[]         @relation("WarrantyActivationRequestReviewedBy")
@@ -548,7 +548,7 @@ model Warranty {
   updated_at            DateTime        @updatedAt
 
   product                  Product                         @relation("ProductWarrantyHistory", fields: [product_id], references: [id], onDelete: Cascade)
-  dealer                   Dealer?                        @relation(fields: [dealer_id], references: [id], onDelete: SetNull)
+  dealer                   Dealer?                         @relation(fields: [dealer_id], references: [id], onDelete: SetNull)
   current_for_product      Product?                        @relation("ProductCurrentWarranty")
   activation_code          ActivationCode?                 @relation("ActivationCodeWarranty", fields: [activation_code_id], references: [id], onDelete: SetNull)
   claims                   WarrantyClaim[]
@@ -557,7 +557,7 @@ model Warranty {
   certificates             WarrantyCertificate[]
   activated_by             User?                           @relation("WarrantyActivatedBy", fields: [activated_by_id], references: [id], onDelete: SetNull)
   voided_by                User?                           @relation("WarrantyVoidedBy", fields: [voided_by_id], references: [id], onDelete: SetNull)
-  ownerships              WarrantyOwnership[]              @relation("WarrantyOwnershipHistory")
+  ownerships               WarrantyOwnership[]             @relation("WarrantyOwnershipHistory")
 
   @@index([warranty_code])
   @@index([serial_number])
@@ -583,9 +583,9 @@ model WarrantyOwnership {
   created_at       DateTime  @default(now())
   updated_at       DateTime  @updatedAt
 
-  warranty   Warranty  @relation("WarrantyOwnershipHistory", fields: [warranty_id], references: [id], onDelete: Cascade)
-  customer   Customer  @relation(fields: [customer_id], references: [id], onDelete: Cascade)
-  owner_user User?     @relation("WarrantyOwnershipOwnerUser", fields: [owner_user_id], references: [id], onDelete: SetNull)
+  warranty   Warranty @relation("WarrantyOwnershipHistory", fields: [warranty_id], references: [id], onDelete: Cascade)
+  customer   Customer @relation(fields: [customer_id], references: [id], onDelete: Cascade)
+  owner_user User?    @relation("WarrantyOwnershipOwnerUser", fields: [owner_user_id], references: [id], onDelete: SetNull)
 
   @@index([warranty_id, is_current_owner])
   @@index([customer_id, is_current_owner])
@@ -635,6 +635,7 @@ model ActivationCodePrintJob {
   label_width_mm   Float                            @default(45.7)
   label_height_mm  Float                            @default(16.9)
   print_mode       activation_code_print_mode       @default(A4_SHEET)
+  label_type       activation_label_type            @default(TEXT)
   template_version Int                              @default(1)
   bull_job_id      String?                          @unique
   storage_key      String?
@@ -855,7 +856,7 @@ model Dealer {
   updated_at  DateTime @updatedAt
 
   warranty_activation_requests WarrantyActivationRequest[]
-  warranties                    Warranty[]
+  warranties                   Warranty[]
   memberships                  DealerMembership[]
 
   @@index([is_active])
@@ -1234,6 +1235,11 @@ enum activation_code_print_job_status {
 enum activation_code_print_mode {
   A4_SHEET // Nhiều tem được sắp xếp trên một trang A4.
   THERMAL_ROLL // Một tem trên mỗi trang theo đúng kích thước vật lý.
+}
+
+enum activation_label_type {
+  TEXT // Tem mã kích hoạt dạng chữ, tương thích mẫu in cũ.
+  QR // Tem có mã QR và mã kích hoạt dạng chữ.
 }
 
 enum warranty_activation_request_status {

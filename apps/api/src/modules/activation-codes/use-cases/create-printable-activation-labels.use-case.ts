@@ -8,7 +8,10 @@ import {
 } from '@/modules/activation-codes/services/activation-label-template.service';
 import { HtmlPdfRendererService } from '@/modules/warranty-certificates/services/html-pdf-renderer.service';
 import { Injectable } from '@nestjs/common';
-import type { ActivationLabelPrintMode } from '@repo/shared';
+import type {
+  ActivationLabelPrintMode,
+  ActivationLabelType,
+} from '@repo/shared';
 import {
   DEFAULT_ACTIVATION_LABEL_HEIGHT_MM,
   DEFAULT_ACTIVATION_LABEL_WIDTH_MM,
@@ -34,6 +37,7 @@ export class CreatePrintableActivationLabelsUseCase {
       from?: number;
       labelHeightMm?: number;
       labelWidthMm?: number;
+      labelType?: ActivationLabelType;
       printMode?: ActivationLabelPrintMode;
       to?: number;
       onProgress?: (progressPercent: number) => Promise<void> | void;
@@ -58,6 +62,7 @@ export class CreatePrintableActivationLabelsUseCase {
     const boundedTo = Math.min(batch.codes.length, to);
     const codes = batch.codes.slice(from - 1, boundedTo);
     if (!codes.length) throw new NotFoundError('No activation codes to print');
+    const labelType = options?.labelType ?? 'TEXT';
     await options?.onProgress?.(QR_GENERATION_PROGRESS_START);
 
     const labels: PrintableActivationLabel[] = [];
@@ -73,7 +78,10 @@ export class CreatePrintableActivationLabelsUseCase {
             const decryptedCode = this.crypto.decrypt(code.code_ciphertext);
             return {
               code: decryptedCode,
-              qrSvg: await this.qr.createSvg(decryptedCode),
+              qrSvg:
+                labelType === 'QR'
+                  ? await this.qr.createSvg(decryptedCode)
+                  : undefined,
             };
           }),
         )),
@@ -103,11 +111,18 @@ export class CreatePrintableActivationLabelsUseCase {
           options?.labelHeightMm ?? DEFAULT_ACTIVATION_LABEL_HEIGHT_MM,
         labelWidthMm:
           options?.labelWidthMm ?? DEFAULT_ACTIVATION_LABEL_WIDTH_MM,
+        labelType,
         printMode: options?.printMode ?? 'A4_SHEET',
       },
     );
     const pdf = await this.pdfRenderer.createPdf(html);
     await options?.onProgress?.(80);
-    return { pdf, filename: `${batch.batch_code}-labels.pdf` };
+    return {
+      pdf,
+      filename:
+        labelType === 'QR'
+          ? `${batch.batch_code}-qr-labels.pdf`
+          : `${batch.batch_code}-labels.pdf`,
+    };
   }
 }

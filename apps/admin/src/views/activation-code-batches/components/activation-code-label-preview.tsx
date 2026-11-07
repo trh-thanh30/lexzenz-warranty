@@ -1,0 +1,178 @@
+"use client";
+
+import type {
+  ActivationLabelPrintMode,
+  ActivationLabelType,
+} from "@repo/shared";
+import { useTranslations } from "next-intl";
+
+const SAMPLE_ACTIVATION_CODE = "SP-QRPREVIEW2026";
+const PREVIEW_MAX_WIDTH_PX = 420;
+const PREVIEW_MAX_HEIGHT_PX = 240;
+
+type ActivationCodeLabelPreviewProps = {
+  expiresAt: string;
+  labelHeightMm: number;
+  labelType: ActivationLabelType;
+  labelWidthMm: number;
+  printMode: ActivationLabelPrintMode;
+};
+
+export function ActivationCodeLabelPreview({
+  expiresAt,
+  labelHeightMm,
+  labelType,
+  labelWidthMm,
+  printMode,
+}: ActivationCodeLabelPreviewProps) {
+  const t = useTranslations("ActivationCodeBatches");
+  const scale = Math.min(
+    PREVIEW_MAX_WIDTH_PX / labelWidthMm,
+    PREVIEW_MAX_HEIGHT_PX / labelHeightMm,
+  );
+  const previewWidth = Math.round(labelWidthMm * scale);
+  const previewHeight = Math.round(labelHeightMm * scale);
+  const horizontalPaddingMm = Math.min(
+    3,
+    Math.round(labelWidthMm * 0.07 * 10) / 10,
+  );
+  const verticalPaddingMm = Math.min(
+    2,
+    Math.round(labelHeightMm * 0.12 * 10) / 10,
+  );
+  const innerWidthMm = labelWidthMm - horizontalPaddingMm * 2;
+  const innerHeightMm = labelHeightMm - verticalPaddingMm * 2;
+  const qrSizeMm = Math.min(innerHeightMm, innerWidthMm * 0.42);
+  const qrSize = Math.max(36, Math.round(qrSizeMm * scale));
+  const previewPaddingX = Math.max(8, Math.round(horizontalPaddingMm * scale));
+  const previewPaddingY = Math.max(6, Math.round(verticalPaddingMm * scale));
+  const isA4 = printMode === "A4_SHEET";
+  const isQr = labelType === "QR";
+  const previewTitle = t(isQr ? "printPreviewTitle" : "textPrintPreviewTitle");
+
+  return (
+    <section
+      aria-labelledby="activation-label-preview-title"
+      className="space-y-3"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3
+            className="text-sm font-semibold text-slate-950 dark:text-slate-50"
+            id="activation-label-preview-title"
+          >
+            {previewTitle}
+          </h3>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            {t("printPreviewDescription")}
+          </p>
+        </div>
+        <span className="rounded-md bg-slate-100 px-2 py-1 text-xs font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+          {t("printPreviewSample")}
+        </span>
+      </div>
+
+      <figure className="rounded-lg border border-slate-200 bg-slate-100/80 p-4 dark:border-slate-800 dark:bg-slate-900/60">
+        <div className="flex min-h-64 items-center justify-center overflow-hidden">
+          <div
+            aria-label={`${previewTitle}: ${labelWidthMm} × ${labelHeightMm} mm`}
+            className={`shrink-0 items-center overflow-hidden bg-white text-slate-950 shadow-sm ${
+              isQr ? "grid grid-cols-[auto_minmax(0,1fr)]" : "flex"
+            } ${
+              isA4 ? "border border-slate-400" : "border border-transparent"
+            }`}
+            style={{
+              aspectRatio: `${labelWidthMm} / ${labelHeightMm}`,
+              maxHeight: previewHeight,
+              maxWidth: "100%",
+              width: previewWidth,
+            }}
+          >
+            {isQr ? (
+              <div
+                className="flex shrink-0 items-center justify-center"
+                style={{
+                  height: qrSize,
+                  marginLeft: previewPaddingX,
+                  width: qrSize,
+                }}
+              >
+                <SampleQrCode />
+              </div>
+            ) : null}
+            <div
+              className="flex min-w-0 flex-col justify-center overflow-hidden"
+              style={{
+                gap: Math.max(2, Math.round(scale * 0.15)),
+                paddingBottom: previewPaddingY,
+                paddingLeft: isQr
+                  ? Math.max(6, Math.round(scale * 1.2))
+                  : previewPaddingX,
+                paddingRight: previewPaddingX,
+                paddingTop: previewPaddingY,
+              }}
+            >
+              <strong
+                className="truncate font-semibold leading-tight"
+                style={{
+                  fontSize: Math.max(
+                    8,
+                    Math.min(isQr ? 13 : 15, scale * (isQr ? 0.9 : 1.05)),
+                  ),
+                }}
+              >
+                {t("printPreviewCodeLabel")}
+              </strong>
+              <b
+                className="truncate leading-tight tracking-wide"
+                style={{
+                  fontSize: Math.max(
+                    9,
+                    Math.min(isQr ? 16 : 19, scale * (isQr ? 1.15 : 1.35)),
+                  ),
+                }}
+              >
+                {SAMPLE_ACTIVATION_CODE}
+              </b>
+              {isQr ? (
+                <span
+                  className="truncate leading-tight text-slate-600"
+                  style={{ fontSize: Math.max(7, Math.min(11, scale * 0.72)) }}
+                >
+                  {t("printPreviewGuide")}
+                </span>
+              ) : null}
+              <span
+                className="truncate leading-tight text-slate-600"
+                style={{ fontSize: Math.max(7, Math.min(11, scale * 0.72)) }}
+              >
+                {t("printPreviewExpiry", { date: expiresAt })}
+              </span>
+            </div>
+          </div>
+        </div>
+        <figcaption className="mt-3 text-center text-xs leading-5 text-slate-500 dark:text-slate-400">
+          {t(isA4 ? "printPreviewA4Caption" : "printPreviewThermalCaption")}
+        </figcaption>
+      </figure>
+    </section>
+  );
+}
+
+function SampleQrCode() {
+  return (
+    <svg
+      aria-hidden="true"
+      className="block size-full"
+      shapeRendering="crispEdges"
+      viewBox="0 0 25 25"
+    >
+      <path d="M0 0h25v25H0z" fill="#fff" />
+      <path
+        d="M2 2.5h7m1 0h1m2 0h1m2 0h7M2 3.5h1m5 0h1m1 0h1m1 0h1m1 0h1m1 0h1m5 0h1M2 4.5h1m1 0h3m1 0h1m2 0h1m1 0h1m2 0h1m1 0h3m1 0h1M2 5.5h1m1 0h3m1 0h1m1 0h1m3 0h1m1 0h1m1 0h3m1 0h1M2 6.5h1m1 0h3m1 0h1m3 0h1m3 0h1m1 0h3m1 0h1M2 7.5h1m5 0h1m2 0h1m4 0h1m5 0h1M2 8.5h7m1 0h1m1 0h1m1 0h1m1 0h7M10 9.5h3M2 10.5h1m1 0h2m1 0h3m1 0h2m3 0h1m2 0h1m1 0h2M5 11.5h3m1 0h1m1 0h1m2 0h1m4 0h1m1 0h1M2 12.5h4m1 0h2m1 0h1m1 0h1m1 0h1m2 0h1m1 0h4M3 13.5h4m3 0h1m1 0h1m1 0h1m1 0h3m1 0h2M2 14.5h1m2 0h1m2 0h1m4 0h1m5 0h2M10 15.5h1m2 0h1m2 0h1m3 0h3M2 16.5h7m1 0h3m6 0h2M2 17.5h1m5 0h1m1 0h2m2 0h2m4 0h1M2 18.5h1m1 0h3m1 0h1m2 0h1m1 0h1m3 0h2m1 0h1M2 19.5h1m1 0h3m1 0h1m1 0h1m1 0h1m2 0h2m2 0h1m1 0h1M2 20.5h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h1M2 21.5h1m5 0h1m4 0h1m2 0h1m1 0h2M2 22.5h7m1 0h3m3 0h3m1 0h2"
+        fill="none"
+        stroke="#000"
+      />
+    </svg>
+  );
+}

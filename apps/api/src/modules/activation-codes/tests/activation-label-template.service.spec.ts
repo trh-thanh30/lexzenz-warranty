@@ -1,7 +1,9 @@
+import { ActivationLabelTemplateService } from '@/modules/activation-codes/services/activation-label-template.service';
 import {
-  ACTIVATION_LABELS_PER_PAGE,
-  ActivationLabelTemplateService,
-} from '@/modules/activation-codes/services/activation-label-template.service';
+  DEFAULT_ACTIVATION_LABEL_HEIGHT_MM,
+  DEFAULT_ACTIVATION_LABEL_WIDTH_MM,
+} from '@repo/shared/constants';
+import { resolveActivationLabelLayout } from '@repo/shared/utils';
 
 describe('ActivationLabelTemplateService', () => {
   const service = new ActivationLabelTemplateService();
@@ -13,16 +15,24 @@ describe('ActivationLabelTemplateService', () => {
       code: `SP-${i}`,
       qrSvg: `<svg data-code="SP-${i}" viewBox="0 0 10 10"></svg>`,
     }));
+  const defaultLabelsPerPage = resolveActivationLabelLayout({
+    labelHeightMm: DEFAULT_ACTIVATION_LABEL_HEIGHT_MM,
+    labelWidthMm: DEFAULT_ACTIVATION_LABEL_WIDTH_MM,
+  }).labelsPerPage;
 
   it.each([
     [1, 1],
-    [ACTIVATION_LABELS_PER_PAGE, 1],
-    [ACTIVATION_LABELS_PER_PAGE + 1, 2],
+    [defaultLabelsPerPage, 1],
+    [defaultLabelsPerPage + 1, 2],
     [1000, 16],
   ])('creates %s labels across %s A4 sheets', (count, pages) => {
-    const html = service.render(batch, createLabels(count));
+    const html = service.render(batch, createLabels(count), {
+      labelHeightMm: 16.9,
+      labelType: 'QR',
+      labelWidthMm: 45.7,
+    });
     expect(html.match(/class="sheet"/g) ?? []).toHaveLength(pages);
-    expect(html.match(/class="label"/g) ?? []).toHaveLength(count);
+    expect(html.match(/class="label label--/g) ?? []).toHaveLength(count);
     expect(html.match(/class="label-qr"/g) ?? []).toHaveLength(count);
   });
 
@@ -61,13 +71,21 @@ describe('ActivationLabelTemplateService', () => {
   });
 
   it('renders an inline QR beside human-readable activation details', () => {
-    const html = service.render(batch, [
+    const html = service.render(
+      batch,
+      [
+        {
+          code: 'SP-ABCDEF1234567890',
+          qrSvg:
+            '<svg data-code="SP-ABCDEF1234567890" viewBox="0 0 33 33"><path d="M0 0h1v1H0z"/></svg>',
+        },
+      ],
       {
-        code: 'SP-ABCDEF1234567890',
-        qrSvg:
-          '<svg data-code="SP-ABCDEF1234567890" viewBox="0 0 33 33"><path d="M0 0h1v1H0z"/></svg>',
+        labelHeightMm: 16.9,
+        labelType: 'QR',
+        labelWidthMm: 45.7,
       },
-    ]);
+    );
 
     expect(html).toContain('class="label-qr"');
     expect(html).toContain('data-code="SP-ABCDEF1234567890"');
@@ -94,15 +112,69 @@ describe('ActivationLabelTemplateService', () => {
   it('renders one label per page using the physical thermal label size', () => {
     const html = service.render(batch, createLabels(3), {
       labelHeightMm: 30,
+      labelType: 'QR',
       labelWidthMm: 50,
       printMode: 'THERMAL_ROLL',
     });
 
     expect(html).toContain('@page{size:50mm 30mm;margin:0}');
     expect(html.match(/class="sheet"/g) ?? []).toHaveLength(3);
-    expect(html.match(/class="label"/g) ?? []).toHaveLength(3);
+    expect(html.match(/class="label label--/g) ?? []).toHaveLength(3);
     expect(html).toContain('.sheet{width:50mm;height:30mm;margin:0');
     expect(html).not.toContain('body{width:210mm');
     expect(html).not.toContain('grid-template-columns:repeat(4,50mm)');
+  });
+
+  it('keeps fixed-length text codes inside thermal labels at supported widths', () => {
+    const defaultHtml = service.render(
+      batch,
+      [{ code: 'SP-WWWWWWWWWWWWWWWW' }],
+      {
+        labelHeightMm: 16.9,
+        labelType: 'TEXT',
+        labelWidthMm: 45.7,
+        printMode: 'THERMAL_ROLL',
+      },
+    );
+    const commonCodeHtml = service.render(
+      batch,
+      [{ code: 'SP-LHTZS5S3KKZMZAYZ' }],
+      {
+        labelHeightMm: 16.9,
+        labelType: 'TEXT',
+        labelWidthMm: 45.7,
+        printMode: 'THERMAL_ROLL',
+      },
+    );
+    const compactHtml = service.render(
+      batch,
+      [{ code: 'SP-WWWWWWWWWWWWWWWW' }],
+      {
+        labelHeightMm: 12,
+        labelType: 'TEXT',
+        labelWidthMm: 30,
+        printMode: 'THERMAL_ROLL',
+      },
+    );
+
+    expect(defaultHtml).toContain(
+      '.label--text .label-copy b{font-family:"Open Sans",Arial,sans-serif;letter-spacing:0',
+    );
+    expect(defaultHtml).toContain('<b style="font-size:6.5pt">');
+    expect(commonCodeHtml).toContain('<b style="font-size:9pt">');
+    expect(compactHtml).toContain('<b style="font-size:4.2pt">');
+  });
+
+  it('renders the legacy text label without a QR block', () => {
+    const html = service.render(batch, [{ code: 'SP-TEXT123' }], {
+      labelHeightMm: 16.9,
+      labelType: 'TEXT',
+      labelWidthMm: 45.7,
+    });
+
+    expect(html).toContain('label--text');
+    expect(html).toContain('<b>SP-TEXT123</b>');
+    expect(html).not.toContain('class="label-qr"');
+    expect(html).not.toContain('Quét QR để kích hoạt');
   });
 });

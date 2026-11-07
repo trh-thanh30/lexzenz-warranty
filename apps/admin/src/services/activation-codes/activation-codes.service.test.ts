@@ -18,7 +18,9 @@ test("requesting a print job sends the selected label range", async () => {
   ).requestPrintJob("batch-id", {
     from: 1,
     labelHeightMm: 20,
+    labelType: "QR",
     labelWidthMm: 40,
+    printMode: "THERMAL_ROLL",
     to: 50,
   });
 
@@ -30,7 +32,9 @@ test("requesting a print job sends the selected label range", async () => {
         params: {
           from: 1,
           labelHeightMm: 20,
+          labelType: "QR",
           labelWidthMm: 40,
+          printMode: "THERMAL_ROLL",
           to: 50,
         },
       },

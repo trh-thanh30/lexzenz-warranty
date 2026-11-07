@@ -28,4 +28,29 @@ describe('PrintableActivationLabelsQueryDto', () => {
       ]),
     );
   });
+
+  it.each(['TEXT', 'QR'])(
+    'accepts the supported label type %s',
+    async (labelType) => {
+      const dto = plainToInstance(PrintableActivationLabelsQueryDto, {
+        labelType,
+      });
+
+      await expect(validate(dto)).resolves.toHaveLength(0);
+    },
+  );
+
+  it('rejects an unsupported label type', async () => {
+    const dto = plainToInstance(PrintableActivationLabelsQueryDto, {
+      labelType: 'BARCODE',
+    });
+
+    const errors = await validate(dto);
+
+    expect(errors).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ property: 'labelType' }),
+      ]),
+    );
+  });
 });

@@ -5,9 +5,13 @@ import { ActivationCodePrintJobsRepository } from '@/modules/activation-codes/re
 import { ActivationLabelPrintQueueService } from '@/modules/activation-codes/services/activation-label-print-queue.service';
 import { Inject, Injectable } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
-import type { ActivationLabelPrintMode } from '@repo/shared';
+import type {
+  ActivationLabelPrintMode,
+  ActivationLabelType,
+} from '@repo/shared';
 import {
   ACTIVATION_LABEL_PRINT_MODES,
+  ACTIVATION_LABEL_TYPES,
   DEFAULT_ACTIVATION_LABEL_HEIGHT_MM,
   DEFAULT_ACTIVATION_LABEL_WIDTH_MM,
 } from '@repo/shared/constants';
@@ -28,6 +32,7 @@ export class RequestActivationLabelPrintJobUseCase {
     from?: number;
     labelHeightMm?: number;
     labelWidthMm?: number;
+    labelType?: ActivationLabelType;
     printMode?: ActivationLabelPrintMode;
     requestedById: string;
     to?: number;
@@ -42,6 +47,7 @@ export class RequestActivationLabelPrintJobUseCase {
     const labelWidthMm =
       input.labelWidthMm ?? DEFAULT_ACTIVATION_LABEL_WIDTH_MM;
     const printMode = input.printMode ?? 'A4_SHEET';
+    const labelType = input.labelType ?? 'TEXT';
     if (
       !Number.isInteger(from) ||
       !Number.isInteger(to) ||
@@ -63,6 +69,12 @@ export class RequestActivationLabelPrintJobUseCase {
         'ACTIVATION_LABEL_PRINT_MODE_INVALID',
       );
     }
+    if (!ACTIVATION_LABEL_TYPES.includes(labelType)) {
+      throw new BadRequestError(
+        'Activation label type is invalid',
+        'ACTIVATION_LABEL_TYPE_INVALID',
+      );
+    }
     if (isActivationLabelSizeValid({ labelHeightMm, labelWidthMm }) === false) {
       throw new BadRequestError(
         'Activation label size is invalid',
@@ -71,7 +83,7 @@ export class RequestActivationLabelPrintJobUseCase {
     }
 
     const boundedTo = Math.min(to, batch.codes.length);
-    const idempotencyKey = `activation-labels-v${this.config.printTemplateVersion}-${printMode}-${input.batchId}-${from}-${boundedTo}-${labelWidthMm}x${labelHeightMm}`;
+    const idempotencyKey = `activation-labels-v${this.config.printTemplateVersion}-${labelType}-${printMode}-${input.batchId}-${from}-${boundedTo}-${labelWidthMm}x${labelHeightMm}`;
     const existing = await this.jobs.findByIdempotencyKey(idempotencyKey);
     if (existing) {
       if (existing.status === 'COMPLETED') return existing;
@@ -95,6 +107,7 @@ export class RequestActivationLabelPrintJobUseCase {
         idempotencyKey,
         labelHeightMm,
         labelWidthMm,
+        labelType,
         printMode,
         requestedById: input.requestedById,
         templateVersion: this.config.printTemplateVersion,

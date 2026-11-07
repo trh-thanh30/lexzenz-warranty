@@ -64,7 +64,7 @@ describe('RequestActivationLabelPrintJobUseCase', () => {
     ).resolves.toBe(existing);
 
     expect(jobs.findByIdempotencyKey).toHaveBeenCalledWith(
-      'activation-labels-v2-A4_SHEET-batch-id-1-50-45.7x16.9',
+      'activation-labels-v2-TEXT-A4_SHEET-batch-id-1-50-45.7x16.9',
     );
     expect(queue.enqueue).not.toHaveBeenCalled();
   });
@@ -90,11 +90,13 @@ describe('RequestActivationLabelPrintJobUseCase', () => {
     ).resolves.toMatchObject({ id: 'new-print-job-id', status: 'QUEUED' });
 
     expect(jobs.findByIdempotencyKey).toHaveBeenCalledWith(
-      'activation-labels-v2-A4_SHEET-batch-id-1-50-45.7x16.9',
+      'activation-labels-v2-TEXT-A4_SHEET-batch-id-1-50-45.7x16.9',
     );
     expect(jobs.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        idempotencyKey: 'activation-labels-v2-A4_SHEET-batch-id-1-50-45.7x16.9',
+        idempotencyKey:
+          'activation-labels-v2-TEXT-A4_SHEET-batch-id-1-50-45.7x16.9',
+        labelType: 'TEXT',
         printMode: 'A4_SHEET',
       }),
     );
@@ -122,11 +124,13 @@ describe('RequestActivationLabelPrintJobUseCase', () => {
     });
 
     expect(jobs.findByIdempotencyKey).toHaveBeenCalledWith(
-      'activation-labels-v3-A4_SHEET-batch-id-1-50-45.7x16.9',
+      'activation-labels-v3-TEXT-A4_SHEET-batch-id-1-50-45.7x16.9',
     );
     expect(jobs.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        idempotencyKey: 'activation-labels-v3-A4_SHEET-batch-id-1-50-45.7x16.9',
+        idempotencyKey:
+          'activation-labels-v3-TEXT-A4_SHEET-batch-id-1-50-45.7x16.9',
+        labelType: 'TEXT',
         printMode: 'A4_SHEET',
         templateVersion: 3,
       }),
@@ -163,14 +167,15 @@ describe('RequestActivationLabelPrintJobUseCase', () => {
     });
 
     expect(jobs.findByIdempotencyKey).toHaveBeenCalledWith(
-      'activation-labels-v2-A4_SHEET-batch-id-1-50-40x20',
+      'activation-labels-v2-TEXT-A4_SHEET-batch-id-1-50-40x20',
     );
     expect(jobs.create).toHaveBeenCalledWith({
       batchId: 'batch-id',
       from: 1,
-      idempotencyKey: 'activation-labels-v2-A4_SHEET-batch-id-1-50-40x20',
+      idempotencyKey: 'activation-labels-v2-TEXT-A4_SHEET-batch-id-1-50-40x20',
       labelHeightMm: 20,
       labelWidthMm: 40,
+      labelType: 'TEXT',
       printMode: 'A4_SHEET',
       requestedById: 'admin-id',
       templateVersion: 2,
@@ -197,11 +202,13 @@ describe('RequestActivationLabelPrintJobUseCase', () => {
     });
 
     expect(jobs.findByIdempotencyKey).toHaveBeenCalledWith(
-      'activation-labels-v2-THERMAL_ROLL-batch-id-1-50-50x30',
+      'activation-labels-v2-TEXT-THERMAL_ROLL-batch-id-1-50-50x30',
     );
     expect(jobs.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        idempotencyKey: 'activation-labels-v2-THERMAL_ROLL-batch-id-1-50-50x30',
+        idempotencyKey:
+          'activation-labels-v2-TEXT-THERMAL_ROLL-batch-id-1-50-50x30',
+        labelType: 'TEXT',
         printMode: 'THERMAL_ROLL',
       }),
     );
@@ -215,6 +222,39 @@ describe('RequestActivationLabelPrintJobUseCase', () => {
         requestedById: 'admin-id',
       } as never),
     ).rejects.toMatchObject({ code: 'ACTIVATION_LABEL_PRINT_MODE_INVALID' });
+
+    expect(jobs.create).not.toHaveBeenCalled();
+    expect(queue.enqueue).not.toHaveBeenCalled();
+  });
+
+  it('creates a distinct QR job and includes the label type in idempotency', async () => {
+    jobs.findByIdempotencyKey.mockResolvedValue(null);
+    jobs.create.mockResolvedValue({ id: 'qr-job-id' });
+    jobs.markQueued.mockResolvedValue({ id: 'qr-job-id', status: 'QUEUED' });
+    queue.enqueue.mockResolvedValue({ id: 'qr-bull-job-id' });
+
+    await useCase.execute({
+      batchId: 'batch-id',
+      labelType: 'QR',
+      requestedById: 'admin-id',
+    });
+
+    expect(jobs.findByIdempotencyKey).toHaveBeenCalledWith(
+      'activation-labels-v2-QR-A4_SHEET-batch-id-1-50-45.7x16.9',
+    );
+    expect(jobs.create).toHaveBeenCalledWith(
+      expect.objectContaining({ labelType: 'QR' }),
+    );
+  });
+
+  it('rejects an unsupported label type before creating a job', async () => {
+    await expect(
+      useCase.execute({
+        batchId: 'batch-id',
+        labelType: 'BARCODE',
+        requestedById: 'admin-id',
+      } as never),
+    ).rejects.toMatchObject({ code: 'ACTIVATION_LABEL_TYPE_INVALID' });
 
     expect(jobs.create).not.toHaveBeenCalled();
     expect(queue.enqueue).not.toHaveBeenCalled();

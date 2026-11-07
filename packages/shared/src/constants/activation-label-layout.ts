@@ -9,3 +9,5 @@ export const ACTIVATION_LABEL_PRINT_MODES = [
   "A4_SHEET",
   "THERMAL_ROLL",
 ] as const;
+
+export const ACTIVATION_LABEL_TYPES = ["TEXT", "QR"] as const;
