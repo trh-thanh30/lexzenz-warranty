@@ -9,6 +9,7 @@ describe('ActivationLabelPrintProcessor', () => {
         from_index: 1,
         label_height_mm: 20,
         label_width_mm: 40,
+        print_mode: 'THERMAL_ROLL',
         to_index: 50,
       }),
       markCompleted: jest.fn().mockResolvedValue(undefined),
@@ -53,6 +54,7 @@ describe('ActivationLabelPrintProcessor', () => {
         from: 1,
         labelHeightMm: 20,
         labelWidthMm: 40,
+        printMode: 'THERMAL_ROLL',
         to: 50,
       }),
     );

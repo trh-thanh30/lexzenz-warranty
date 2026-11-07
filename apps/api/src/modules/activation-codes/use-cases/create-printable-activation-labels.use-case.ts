@@ -8,6 +8,7 @@ import {
 } from '@/modules/activation-codes/services/activation-label-template.service';
 import { HtmlPdfRendererService } from '@/modules/warranty-certificates/services/html-pdf-renderer.service';
 import { Injectable } from '@nestjs/common';
+import type { ActivationLabelPrintMode } from '@repo/shared';
 import {
   DEFAULT_ACTIVATION_LABEL_HEIGHT_MM,
   DEFAULT_ACTIVATION_LABEL_WIDTH_MM,
@@ -33,6 +34,7 @@ export class CreatePrintableActivationLabelsUseCase {
       from?: number;
       labelHeightMm?: number;
       labelWidthMm?: number;
+      printMode?: ActivationLabelPrintMode;
       to?: number;
       onProgress?: (progressPercent: number) => Promise<void> | void;
     },
@@ -101,6 +103,7 @@ export class CreatePrintableActivationLabelsUseCase {
           options?.labelHeightMm ?? DEFAULT_ACTIVATION_LABEL_HEIGHT_MM,
         labelWidthMm:
           options?.labelWidthMm ?? DEFAULT_ACTIVATION_LABEL_WIDTH_MM,
+        printMode: options?.printMode ?? 'A4_SHEET',
       },
     );
     const pdf = await this.pdfRenderer.createPdf(html);

@@ -173,4 +173,41 @@ describe('CreatePrintableActivationLabelsUseCase', () => {
       25, 33, 40, 80,
     ]);
   });
+
+  it('renders thermal labels with one physical page per code', async () => {
+    const repository = {
+      findWithCodes: jest.fn().mockResolvedValue({
+        batch_code: 'ACB',
+        expires_at: new Date('2027-02-28T00:00:00Z'),
+        codes: [
+          { code_ciphertext: 'cipher-1' },
+          { code_ciphertext: 'cipher-2' },
+        ],
+      }),
+    } as unknown as ActivationCodeBatchesRepository;
+    const pdfRenderer = {
+      createPdf: jest.fn().mockResolvedValue(Buffer.from('%PDF-test')),
+    } as unknown as HtmlPdfRendererService;
+
+    await new CreatePrintableActivationLabelsUseCase(
+      repository,
+      {
+        decrypt: jest.fn((value: string) => value.replace('cipher-', 'SP-')),
+      } as never,
+      pdfRenderer,
+      {
+        createSvg: jest.fn().mockResolvedValue('<svg></svg>'),
+      } as never,
+    ).execute('batch-id', {
+      labelHeightMm: 30,
+      labelWidthMm: 50,
+      printMode: 'THERMAL_ROLL',
+    });
+
+    expect(pdfRenderer.createPdf).toHaveBeenCalledWith(
+      expect.stringContaining('@page{size:50mm 30mm;margin:0}'),
+    );
+    const html = (pdfRenderer.createPdf as jest.Mock).mock.calls[0][0];
+    expect(html.match(/class="sheet"/g) ?? []).toHaveLength(2);
+  });
 });

@@ -90,4 +90,19 @@ describe('ActivationLabelTemplateService', () => {
     expect(html).toContain('<b>SP-&lt;SCRIPT&gt;</b>');
     expect(html).not.toContain('<b>SP-<SCRIPT></b>');
   });
+
+  it('renders one label per page using the physical thermal label size', () => {
+    const html = service.render(batch, createLabels(3), {
+      labelHeightMm: 30,
+      labelWidthMm: 50,
+      printMode: 'THERMAL_ROLL',
+    });
+
+    expect(html).toContain('@page{size:50mm 30mm;margin:0}');
+    expect(html.match(/class="sheet"/g) ?? []).toHaveLength(3);
+    expect(html.match(/class="label"/g) ?? []).toHaveLength(3);
+    expect(html).toContain('.sheet{width:50mm;height:30mm;margin:0');
+    expect(html).not.toContain('body{width:210mm');
+    expect(html).not.toContain('grid-template-columns:repeat(4,50mm)');
+  });
 });

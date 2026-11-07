@@ -634,6 +634,7 @@ model ActivationCodePrintJob {
   to_index         Int
   label_width_mm   Float                            @default(45.7)
   label_height_mm  Float                            @default(16.9)
+  print_mode       activation_code_print_mode       @default(A4_SHEET)
   bull_job_id      String?                          @unique
   storage_key      String?
   filename         String?
@@ -1227,6 +1228,11 @@ enum activation_code_print_job_status {
   PROCESSING // Worker đang tạo PDF.
   COMPLETED // PDF đã tạo và lưu thành công.
   FAILED // Tạo PDF thất bại sau lần xử lý gần nhất.
+}
+
+enum activation_code_print_mode {
+  A4_SHEET // Nhiều tem được sắp xếp trên một trang A4.
+  THERMAL_ROLL // Một tem trên mỗi trang theo đúng kích thước vật lý.
 }
 
 enum warranty_activation_request_status {

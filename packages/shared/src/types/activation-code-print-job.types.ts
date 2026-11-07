@@ -1,10 +1,13 @@
+import { ACTIVATION_LABEL_PRINT_MODES } from "../constants/activation-label-layout.ts";
+
 export type ActivationCodePrintJobStatus =
   | "QUEUED"
   | "PROCESSING"
   | "COMPLETED"
   | "FAILED";
 
-export type ActivationLabelPrintMode = "A4_SHEET" | "THERMAL_ROLL";
+export type ActivationLabelPrintMode =
+  (typeof ACTIVATION_LABEL_PRINT_MODES)[number];
 
 export type ActivationCodePrintJob = {
   id: string;
@@ -17,6 +20,7 @@ export type ActivationCodePrintJob = {
   to_index: number;
   label_width_mm: number;
   label_height_mm: number;
+  print_mode: ActivationLabelPrintMode;
   bull_job_id: string | null;
   storage_key: string | null;
   filename: string | null;
@@ -32,5 +36,6 @@ export type RequestActivationCodePrintJobQuery = {
   from?: number;
   labelHeightMm?: number;
   labelWidthMm?: number;
+  printMode?: ActivationLabelPrintMode;
   to?: number;
 };
