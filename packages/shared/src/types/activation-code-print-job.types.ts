@@ -21,6 +21,7 @@ export type ActivationCodePrintJob = {
   label_width_mm: number;
   label_height_mm: number;
   print_mode: ActivationLabelPrintMode;
+  template_version: number;
   bull_job_id: string | null;
   storage_key: string | null;
   filename: string | null;

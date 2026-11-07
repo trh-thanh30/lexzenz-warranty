@@ -29,6 +29,7 @@ export class ActivationCodePrintJobsRepository {
     labelWidthMm: number;
     printMode: ActivationLabelPrintMode;
     requestedById: string;
+    templateVersion: number;
     to: number;
   }) {
     return this.prisma.activationCodePrintJob.create({
@@ -40,6 +41,7 @@ export class ActivationCodePrintJobsRepository {
         label_height_mm: input.labelHeightMm,
         label_width_mm: input.labelWidthMm,
         print_mode: input.printMode,
+        template_version: input.templateVersion,
         to_index: input.to,
       },
       include: { batch: true },

@@ -635,6 +635,7 @@ model ActivationCodePrintJob {
   label_width_mm   Float                            @default(45.7)
   label_height_mm  Float                            @default(16.9)
   print_mode       activation_code_print_mode       @default(A4_SHEET)
+  template_version Int                              @default(1)
   bull_job_id      String?                          @unique
   storage_key      String?
   filename         String?

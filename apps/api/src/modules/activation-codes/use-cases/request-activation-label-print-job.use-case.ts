@@ -97,6 +97,7 @@ export class RequestActivationLabelPrintJobUseCase {
         labelWidthMm,
         printMode,
         requestedById: input.requestedById,
+        templateVersion: this.config.printTemplateVersion,
         to: boundedTo,
       });
     } catch (error) {

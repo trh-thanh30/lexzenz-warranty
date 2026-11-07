@@ -128,6 +128,7 @@ describe('RequestActivationLabelPrintJobUseCase', () => {
       expect.objectContaining({
         idempotencyKey: 'activation-labels-v3-A4_SHEET-batch-id-1-50-45.7x16.9',
         printMode: 'A4_SHEET',
+        templateVersion: 3,
       }),
     );
   });
@@ -172,6 +173,7 @@ describe('RequestActivationLabelPrintJobUseCase', () => {
       labelWidthMm: 40,
       printMode: 'A4_SHEET',
       requestedById: 'admin-id',
+      templateVersion: 2,
       to: 50,
     });
   });
