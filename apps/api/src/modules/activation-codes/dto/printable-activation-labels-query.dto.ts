@@ -1,6 +1,8 @@
 import { Type } from 'class-transformer';
-import { IsInt, IsNumber, IsOptional, Max, Min } from 'class-validator';
+import { IsIn, IsInt, IsNumber, IsOptional, Max, Min } from 'class-validator';
+import type { ActivationLabelPrintMode } from '@repo/shared';
 import {
+  ACTIVATION_LABEL_PRINT_MODES,
   ACTIVATION_LABEL_PRINTABLE_HEIGHT_MM,
   ACTIVATION_LABEL_PRINTABLE_WIDTH_MM,
   MIN_ACTIVATION_LABEL_HEIGHT_MM,
@@ -28,6 +30,10 @@ export class PrintableActivationLabelsQueryDto {
   @Min(MIN_ACTIVATION_LABEL_HEIGHT_MM)
   @Max(ACTIVATION_LABEL_PRINTABLE_HEIGHT_MM)
   labelHeightMm?: number;
+
+  @IsOptional()
+  @IsIn(ACTIVATION_LABEL_PRINT_MODES)
+  printMode?: ActivationLabelPrintMode;
 
   @IsOptional()
   @Type(() => Number)

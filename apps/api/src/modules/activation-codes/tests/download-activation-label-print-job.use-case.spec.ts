@@ -1,7 +1,7 @@
 import { DownloadActivationLabelPrintJobUseCase } from '@/modules/activation-codes/use-cases/download-activation-label-print-job.use-case';
 
 describe('DownloadActivationLabelPrintJobUseCase', () => {
-  it('returns a private asset stream for a completed job', async () => {
+  it('keeps a legacy completed PDF downloadable after the template changes', async () => {
     const stream = { pipe: jest.fn() };
     const repository = {
       findById: jest.fn().mockResolvedValue({
@@ -9,6 +9,7 @@ describe('DownloadActivationLabelPrintJobUseCase', () => {
         filename: 'labels.pdf',
         status: 'COMPLETED',
         storage_key: 'private/labels.pdf',
+        template_version: 1,
       }),
     };
     const assets = {
