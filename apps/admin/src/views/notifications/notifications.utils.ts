@@ -2,10 +2,10 @@ import type { NotificationSummary } from "@repo/shared";
 import { NOTIFICATION_TYPES } from "@repo/shared/constants";
 import type { NotificationCenterTab } from "./notifications.types";
 
-type NotificationTranslator = (
-  key: string,
-  values?: Record<string, string | number>,
-) => string;
+type NotificationTranslator = {
+  (key: string, values?: Record<string, string | number>): string;
+  has?: (key: string) => boolean;
+};
 
 export type NotificationPresentation = {
   content: string;
@@ -34,8 +34,7 @@ export function getNotificationTypeLabel(
   translate: NotificationTranslator,
 ) {
   const key = `types.${type}`;
-  const translated = translate(key);
-  return translated === key ? formatNotificationType(type) : translated;
+  return translateOrFallback(translate, key, formatNotificationType(type));
 }
 
 export function getNotificationPresentation(
@@ -55,12 +54,22 @@ export function getNotificationPresentation(
 
   const titleKey = `systemMessages.${notification.type}.title`;
   const contentKey = `systemMessages.${notification.type}.content`;
-  const title = translate(titleKey, values);
-  const content = translate(contentKey, values);
+  const title = translateOrFallback(
+    translate,
+    titleKey,
+    notification.title,
+    values,
+  );
+  const content = translateOrFallback(
+    translate,
+    contentKey,
+    notification.content,
+    values,
+  );
 
   return {
-    content: content === contentKey ? notification.content : content,
-    title: title === titleKey ? notification.title : title,
+    content,
+    title,
     typeLabel: fallback.typeLabel,
   };
 }
@@ -108,8 +117,23 @@ function translateClaimStatus(
   translate: NotificationTranslator,
 ) {
   const key = `claimStatuses.${status}`;
-  const translated = translate(key);
-  return translated === key ? formatNotificationType(status) : translated;
+  return translateOrFallback(translate, key, formatNotificationType(status));
+}
+
+function translateOrFallback(
+  translate: NotificationTranslator,
+  key: string,
+  fallback: string,
+  values?: Record<string, string | number>,
+) {
+  if (translate.has && !translate.has(key)) return fallback;
+
+  try {
+    const translated = translate(key, values);
+    return translated === key ? fallback : translated;
+  } catch {
+    return fallback;
+  }
 }
 
 function pickRequiredStrings(

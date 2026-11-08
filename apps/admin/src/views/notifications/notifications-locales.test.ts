@@ -12,6 +12,12 @@ const structuredSystemTypes = [
   NOTIFICATION_TYPES.CONTACT_SUBMISSION_CREATED,
 ];
 
+const legacySeedTypes = [
+  "WARRANTY_CLAIM_ASSIGNED",
+  "SERVICE_CENTER_ASSIGNMENT_UPDATED",
+  "SYSTEM_MAINTENANCE",
+];
+
 for (const locale of ["vi", "en"]) {
   test(`notification copy is complete for the ${locale} locale`, () => {
     const messages = JSON.parse(
@@ -30,6 +36,13 @@ for (const locale of ["vi", "en"]) {
     assert.ok(notifications, `${locale} is missing Notifications`);
 
     for (const type of Object.values(NOTIFICATION_TYPES)) {
+      assert.ok(
+        notifications.types?.[type],
+        `${locale} is missing Notifications.types.${type}`,
+      );
+    }
+
+    for (const type of legacySeedTypes) {
       assert.ok(
         notifications.types?.[type],
         `${locale} is missing Notifications.types.${type}`,

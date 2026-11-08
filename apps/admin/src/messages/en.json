@@ -3023,6 +3023,9 @@
       "WARRANTY_CLAIM_SLA_BREACHED": "SLA breach warning",
       "WARRANTY_ACTIVATION_REQUEST_CREATED": "Warranty activation request created",
       "CONTACT_SUBMISSION_CREATED": "New website contact",
+      "WARRANTY_CLAIM_ASSIGNED": "Warranty claim assigned",
+      "SERVICE_CENTER_ASSIGNMENT_UPDATED": "Service center assignment updated",
+      "SYSTEM_MAINTENANCE": "System maintenance",
       "SYSTEM_ALERT": "System alert",
       "ANNOUNCEMENT": "General announcement"
     },

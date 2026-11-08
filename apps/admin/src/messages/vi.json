@@ -3023,6 +3023,9 @@
       "WARRANTY_CLAIM_SLA_BREACHED": "Cảnh báo quá hạn xử lý (SLA)",
       "WARRANTY_ACTIVATION_REQUEST_CREATED": "Yêu cầu kích hoạt bảo hành mới",
       "CONTACT_SUBMISSION_CREATED": "Liên hệ mới từ website",
+      "WARRANTY_CLAIM_ASSIGNED": "Đã phân công yêu cầu bảo hành",
+      "SERVICE_CENTER_ASSIGNMENT_UPDATED": "Cập nhật phân công trạm bảo hành",
+      "SYSTEM_MAINTENANCE": "Bảo trì hệ thống",
       "SYSTEM_ALERT": "Cảnh báo hệ thống",
       "ANNOUNCEMENT": "Thông báo chung"
     },
