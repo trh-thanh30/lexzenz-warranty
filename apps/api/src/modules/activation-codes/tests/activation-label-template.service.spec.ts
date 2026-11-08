@@ -90,7 +90,9 @@ describe('ActivationLabelTemplateService', () => {
     expect(html).toContain('class="label-qr"');
     expect(html).toContain('data-code="SP-ABCDEF1234567890"');
     expect(html).toContain('Mã kích hoạt bảo hành');
-    expect(html).toContain('<b>SP-ABCDEF1234567890</b>');
+    expect(html).toMatch(
+      /<b data-fit-text data-min-font-size="4" style="font-size:[\d.]+pt">SP-ABCDEF1234567890<\/b>/,
+    );
     expect(html).toContain('Quét QR để kích hoạt');
     expect(html).toContain('Kích hoạt trước 28/2/27');
     expect(html).not.toContain('Camera hành trình');
@@ -105,8 +107,8 @@ describe('ActivationLabelTemplateService', () => {
       },
     ]);
 
-    expect(html).toContain('<b>SP-&lt;SCRIPT&gt;</b>');
-    expect(html).not.toContain('<b>SP-<SCRIPT></b>');
+    expect(html).toMatch(/<b[^>]*>SP-&lt;SCRIPT&gt;<\/b>/);
+    expect(html).not.toContain('SP-<SCRIPT>');
   });
 
   it('renders one label per page using the physical thermal label size', () => {
@@ -165,6 +167,47 @@ describe('ActivationLabelTemplateService', () => {
     expect(compactHtml).toContain('<b style="font-size:4.2pt">');
   });
 
+  it('keeps long QR-label codes visible without changing the normal typography', () => {
+    const commonCodeHtml = service.render(
+      batch,
+      [
+        {
+          code: 'SP-D9RD35H8L2PXA',
+          qrSvg: '<svg viewBox="0 0 33 33"></svg>',
+        },
+      ],
+      {
+        labelHeightMm: 16.9,
+        labelType: 'QR',
+        labelWidthMm: 45.7,
+      },
+    );
+    const wideCodeHtml = service.render(
+      batch,
+      [
+        {
+          code: 'SP-WWWWWWWWWWWWWWWW',
+          qrSvg: '<svg viewBox="0 0 33 33"></svg>',
+        },
+      ],
+      {
+        labelHeightMm: 16.9,
+        labelType: 'QR',
+        labelWidthMm: 45.7,
+      },
+    );
+
+    expect(commonCodeHtml).toContain(
+      'grid-template-columns:11mm minmax(0,1fr);column-gap:0.8mm',
+    );
+    expect(commonCodeHtml).toContain(
+      '<b data-fit-text data-min-font-size="4" style="font-size:7pt">SP-D9RD35H8L2PXA</b>',
+    );
+    expect(wideCodeHtml).toContain(
+      '<b data-fit-text data-min-font-size="4" style="font-size:4.3pt">SP-WWWWWWWWWWWWWWWW</b>',
+    );
+  });
+
   it('renders the legacy text label without a QR block', () => {
     const html = service.render(batch, [{ code: 'SP-TEXT123' }], {
       labelHeightMm: 16.9,
@@ -173,8 +216,59 @@ describe('ActivationLabelTemplateService', () => {
     });
 
     expect(html).toContain('label--text');
-    expect(html).toContain('<b>SP-TEXT123</b>');
+    expect(html).toMatch(/<b[^>]*>SP-TEXT123<\/b>/);
     expect(html).not.toContain('class="label-qr"');
     expect(html).not.toContain('Quét QR để kích hoạt');
+  });
+
+  it('renders only the QR when every optional copy field is hidden', () => {
+    const html = service.render(
+      batch,
+      [
+        {
+          code: 'SP-ABCDEF1234567890',
+          qrSvg: '<svg data-code="SP-ABCDEF1234567890"></svg>',
+        },
+      ],
+      {
+        labelHeightMm: 16.9,
+        labelType: 'QR',
+        labelWidthMm: 45.7,
+        renderOptions: {
+          foregroundColor: '#000000',
+          qrSizeMm: null,
+          qrStyle: 'SQUARE',
+          showActivationCode: false,
+          showExpiryDate: false,
+          showScanInstruction: false,
+        },
+      },
+    );
+
+    expect(html).toContain('class="label label--qr-only"');
+    expect(html).toContain('data-code="SP-ABCDEF1234567890"');
+    expect(html).not.toContain('Mã kích hoạt bảo hành');
+    expect(html).not.toContain('Quét QR để kích hoạt');
+    expect(html).not.toContain('Kích hoạt trước');
+  });
+
+  it('renders a custom square QR size without changing the label size', () => {
+    const html = service.render(batch, createLabels(1), {
+      labelHeightMm: 40,
+      labelType: 'QR',
+      labelWidthMm: 60,
+      renderOptions: {
+        foregroundColor: '#000000',
+        qrSizeMm: 20,
+        qrStyle: 'SQUARE',
+        showActivationCode: true,
+        showExpiryDate: true,
+        showScanInstruction: true,
+      },
+    });
+
+    expect(html).toContain('grid-template-columns:20mm minmax(0,1fr)');
+    expect(html).toContain('.label-qr{width:20mm;height:20mm');
+    expect(html).toContain('.label{width:60mm;height:40mm');
   });
 });

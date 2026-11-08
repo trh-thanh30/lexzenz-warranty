@@ -13,6 +13,13 @@ describe('ActivationLabelPrintProcessor', () => {
         label_type: 'QR',
         label_width_mm: 40,
         print_mode: 'THERMAL_ROLL',
+        render_options: {
+          foregroundColor: '#B91C1C',
+          qrStyle: 'ROUNDED',
+          showActivationCode: false,
+          showExpiryDate: true,
+          showScanInstruction: false,
+        },
         template_version: 2,
         to_index: 50,
       }),
@@ -61,6 +68,13 @@ describe('ActivationLabelPrintProcessor', () => {
         labelType: 'QR',
         labelWidthMm: 40,
         printMode: 'THERMAL_ROLL',
+        renderOptions: {
+          foregroundColor: '#000000',
+          qrStyle: 'ROUNDED',
+          showActivationCode: false,
+          showExpiryDate: true,
+          showScanInstruction: false,
+        },
         to: 50,
       }),
     );

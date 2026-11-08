@@ -4,6 +4,7 @@ import {
 } from '@/modules/activation-codes/activation-code-jobs.types';
 import { activationCodeConfig } from '@/config';
 import { ActivationCodePrintJobsRepository } from '@/modules/activation-codes/repository/activation-code-print-jobs.repository';
+import { resolveStoredActivationQrLabelRenderOptions } from '@/modules/activation-codes/utils/activation-label-render-options.util';
 import { getActivationCodePrintConcurrency } from '@/config/activation-code.config';
 import { CreatePrintableActivationLabelsUseCase } from '@/modules/activation-codes/use-cases/create-printable-activation-labels.use-case';
 import { UploadAssetService } from '@/modules/assets/services/upload-asset.service';
@@ -48,6 +49,10 @@ export class ActivationLabelPrintProcessor extends WorkerHost {
         labelWidthMm: printJob.label_width_mm,
         labelType: printJob.label_type,
         printMode: printJob.print_mode,
+        renderOptions: resolveStoredActivationQrLabelRenderOptions(
+          printJob.render_options,
+          printJob.print_mode,
+        ),
         onProgress: async (progressPercent) => {
           await Promise.all([
             job.updateProgress(progressPercent),

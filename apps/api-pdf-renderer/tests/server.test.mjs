@@ -5,9 +5,49 @@ import test from "node:test";
 import {
   createPdfRenderer,
   createRequestHandler,
+  fitOverflowingText,
   readPositiveNumber,
   shutdownPdfRendererServer,
 } from "../server.mjs";
+
+test("fitOverflowingText only shrinks text that exceeds its rendered width", () => {
+  const createElement = ({ clientWidth, fontSize, widthPerPixel }) => {
+    const element = {
+      clientWidth,
+      dataset: { minFontSize: "4" },
+      style: { fontSize: "" },
+    };
+    Object.defineProperty(element, "scrollWidth", {
+      get() {
+        const activeFontSize =
+          Number.parseFloat(element.style.fontSize) || fontSize;
+        return activeFontSize * widthPerPixel;
+      },
+    });
+    return element;
+  };
+  const overflowing = createElement({
+    clientWidth: 50,
+    fontSize: 7,
+    widthPerPixel: 10,
+  });
+  const fitting = createElement({
+    clientWidth: 80,
+    fontSize: 7,
+    widthPerPixel: 10,
+  });
+  const root = {
+    defaultView: {
+      getComputedStyle: () => ({ fontSize: "7px" }),
+    },
+    querySelectorAll: () => [overflowing, fitting],
+  };
+
+  fitOverflowingText(root);
+
+  assert.equal(overflowing.style.fontSize, "4.9px");
+  assert.equal(fitting.style.fontSize, "");
+});
 
 function createRequest({ body, method = "GET", url = "/health" } = {}) {
   const bodyBuffer = body === undefined ? undefined : Buffer.from(body);

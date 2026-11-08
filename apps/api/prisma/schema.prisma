@@ -637,6 +637,7 @@ model ActivationCodePrintJob {
   print_mode       activation_code_print_mode       @default(A4_SHEET)
   label_type       activation_label_type            @default(TEXT)
   template_version Int                              @default(1)
+  render_options   Json                             @default("{\"foregroundColor\":\"#000000\",\"qrSizeMm\":null,\"qrStyle\":\"SQUARE\",\"showActivationCode\":true,\"showExpiryDate\":true,\"showScanInstruction\":true}")
   bull_job_id      String?                          @unique
   storage_key      String?
   filename         String?

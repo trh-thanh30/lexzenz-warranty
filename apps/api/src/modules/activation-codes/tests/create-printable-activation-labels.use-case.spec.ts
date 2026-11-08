@@ -47,7 +47,13 @@ describe('CreatePrintableActivationLabelsUseCase', () => {
 
     expect(crypto.decrypt).toHaveBeenCalledWith('cipher-1');
     expect(crypto.decrypt).not.toHaveBeenCalledWith('cipher-2');
-    expect(qr.createSvg).toHaveBeenCalledWith('SP-1');
+    expect(qr.createSvg).toHaveBeenCalledWith('SP-1', {
+      foregroundColor: '#000000',
+      qrStyle: 'SQUARE',
+      showActivationCode: true,
+      showExpiryDate: true,
+      showScanInstruction: true,
+    });
     expect(pdfRenderer.createPdf).toHaveBeenCalledWith(
       expect.stringContaining('<svg data-code="SP-1"></svg>'),
     );
@@ -246,5 +252,45 @@ describe('CreatePrintableActivationLabelsUseCase', () => {
       expect.stringContaining('label--text'),
     );
     expect(result.filename).toBe('ACB-labels.pdf');
+  });
+
+  it('uses the persisted QR render options for both the SVG and template', async () => {
+    const repository = {
+      findWithCodes: jest.fn().mockResolvedValue({
+        batch_code: 'ACB',
+        expires_at: new Date('2027-02-28T00:00:00Z'),
+        codes: [{ code_ciphertext: 'cipher-1' }],
+      }),
+    } as unknown as ActivationCodeBatchesRepository;
+    const pdfRenderer = {
+      createPdf: jest.fn().mockResolvedValue(Buffer.from('%PDF-test')),
+    } as unknown as HtmlPdfRendererService;
+    const qr = {
+      createSvg: jest.fn().mockResolvedValue('<svg data-style="rounded"/>'),
+    } as unknown as ActivationLabelQrService;
+    const renderOptions = {
+      foregroundColor: '#B91C1C' as const,
+      qrSizeMm: null,
+      qrStyle: 'ROUNDED' as const,
+      showActivationCode: false,
+      showExpiryDate: false,
+      showScanInstruction: true,
+    };
+
+    await new CreatePrintableActivationLabelsUseCase(
+      repository,
+      { decrypt: jest.fn().mockReturnValue('SP-1') } as never,
+      pdfRenderer,
+      qr,
+    ).execute('batch-id', {
+      labelType: 'QR',
+      renderOptions,
+    });
+
+    expect(qr.createSvg).toHaveBeenCalledWith('SP-1', renderOptions);
+    const html = (pdfRenderer.createPdf as jest.Mock).mock.calls[0]?.[0];
+    expect(html).toContain('Quét QR để kích hoạt');
+    expect(html).not.toContain('Mã kích hoạt bảo hành');
+    expect(html).not.toContain('Kích hoạt trước');
   });
 });

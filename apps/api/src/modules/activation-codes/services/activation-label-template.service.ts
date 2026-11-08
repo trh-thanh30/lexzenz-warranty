@@ -2,16 +2,21 @@ import { Injectable } from '@nestjs/common';
 import type {
   ActivationLabelPrintMode,
   ActivationLabelType,
+  ActivationQrLabelRenderOptions,
 } from '@repo/shared';
 import {
+  DEFAULT_ACTIVATION_QR_LABEL_RENDER_OPTIONS,
   DEFAULT_ACTIVATION_LABEL_HEIGHT_MM,
   DEFAULT_ACTIVATION_LABEL_WIDTH_MM,
 } from '@repo/shared/constants';
 import {
-  resolveActivationLabelLayout,
+  resolveActivationLabelContentLayout,
   type ActivationLabelSize,
 } from '@repo/shared/utils';
-import { resolveTextCodeFontSizePt } from '@/modules/activation-codes/services/activation-label-text-fit.util';
+import {
+  resolveQrCodeFontSizePt,
+  resolveTextCodeFontSizePt,
+} from '@/modules/activation-codes/services/activation-label-text-fit.util';
 
 export {
   DEFAULT_ACTIVATION_LABEL_HEIGHT_MM,
@@ -26,17 +31,12 @@ export type PrintableActivationLabel = {
 type ActivationLabelRenderOptions = ActivationLabelSize & {
   labelType?: ActivationLabelType;
   printMode?: ActivationLabelPrintMode;
+  renderOptions?: ActivationQrLabelRenderOptions;
 };
 
 type ActivationLabelTemplateLayout = ReturnType<
-  typeof resolveActivationLabelLayout
-> & {
-  contentGapMm: number;
-  horizontalPaddingMm: number;
-  innerWidthMm: number;
-  qrSizeMm: number;
-  verticalPaddingMm: number;
-};
+  typeof resolveActivationLabelContentLayout
+>;
 
 @Injectable()
 export class ActivationLabelTemplateService {
@@ -48,17 +48,28 @@ export class ActivationLabelTemplateService {
       labelWidthMm: DEFAULT_ACTIVATION_LABEL_WIDTH_MM,
     },
   ) {
-    const layout = resolveTemplateLayout(options);
     const labelType = options.labelType ?? 'TEXT';
     const printMode = options.printMode ?? 'A4_SHEET';
     const isThermal = printMode === 'THERMAL_ROLL';
+    const renderOptions =
+      options.renderOptions ?? DEFAULT_ACTIVATION_QR_LABEL_RENDER_OPTIONS;
+    const hasQrCopy =
+      renderOptions.showActivationCode ||
+      renderOptions.showExpiryDate ||
+      renderOptions.showScanInstruction;
+    const layout = resolveTemplateLayout(options, {
+      hasCopy: hasQrCopy,
+      qrSizeMm: renderOptions.qrSizeMm,
+    });
     const labelsPerPage = isThermal ? 1 : layout.labelsPerPage;
     const sheets = renderSheets({
+      codeWidthMm:
+        labelType === 'QR' ? layout.qrCopyWidthMm : layout.innerWidthMm,
       expiresAt: formatDate(batch.expiresAt),
-      innerWidthMm: layout.innerWidthMm,
       labels,
       labelsPerPage,
       labelType,
+      renderOptions,
     });
 
     return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><style>${buildTemplateStyles(layout, isThermal)}</style></head><body>${sheets}</body></html>`;
@@ -67,35 +78,18 @@ export class ActivationLabelTemplateService {
 
 function resolveTemplateLayout(
   options: ActivationLabelRenderOptions,
+  qrOptions: { hasCopy: boolean; qrSizeMm: number | null },
 ): ActivationLabelTemplateLayout {
-  const layout = resolveActivationLabelLayout(options);
-  const horizontalPaddingMm = Math.min(
-    3,
-    roundMillimeters(layout.labelWidthMm * 0.07),
-  );
-  const verticalPaddingMm = Math.min(
-    2,
-    roundMillimeters(layout.labelHeightMm * 0.12),
-  );
-  const innerWidthMm = layout.labelWidthMm - horizontalPaddingMm * 2;
-  const innerHeightMm = layout.labelHeightMm - verticalPaddingMm * 2;
-
-  return {
-    ...layout,
-    contentGapMm: roundMillimeters(Math.min(1.2, innerWidthMm * 0.04)),
-    horizontalPaddingMm,
-    innerWidthMm,
-    qrSizeMm: roundMillimeters(Math.min(innerHeightMm, innerWidthMm * 0.42)),
-    verticalPaddingMm,
-  };
+  return resolveActivationLabelContentLayout(options, qrOptions);
 }
 
 function renderSheets(input: {
+  codeWidthMm: number;
   expiresAt: string;
-  innerWidthMm: number;
   labels: PrintableActivationLabel[];
   labelsPerPage: number;
   labelType: ActivationLabelType;
+  renderOptions: ActivationQrLabelRenderOptions;
 }) {
   return Array.from(
     { length: Math.ceil(input.labels.length / input.labelsPerPage) },
@@ -110,7 +104,8 @@ function renderSheets(input: {
             label,
             input.labelType,
             input.expiresAt,
-            input.innerWidthMm,
+            input.codeWidthMm,
+            input.renderOptions,
           ),
         )
         .join('');
@@ -141,6 +136,7 @@ function buildTemplateStyles(
     .sheet:last-child{break-after:auto;page-break-after:auto}
     .label{width:${layout.labelWidthMm}mm;height:${layout.labelHeightMm}mm;border:${labelBorder};padding:${layout.verticalPaddingMm}mm ${layout.horizontalPaddingMm}mm;align-items:center;overflow:hidden;line-height:1.1}
     .label--qr{display:grid;grid-template-columns:${layout.qrSizeMm}mm minmax(0,1fr);column-gap:${layout.contentGapMm}mm}
+    .label--qr-only{display:flex;justify-content:center}
     .label--text{display:flex}
     .label-qr{width:${layout.qrSizeMm}mm;height:${layout.qrSizeMm}mm;display:flex;align-items:center;justify-content:center;overflow:hidden}
     .label-qr svg{display:block;width:100%;height:100%}
@@ -159,15 +155,37 @@ function renderLabel(
   label: PrintableActivationLabel,
   labelType: ActivationLabelType,
   expiresAt: string,
-  innerWidthMm: number,
+  codeWidthMm: number,
+  renderOptions: ActivationQrLabelRenderOptions,
 ) {
-  const codeStyle =
+  const codeFontSizePt =
     labelType === 'TEXT'
-      ? ` style="font-size:${resolveTextCodeFontSizePt(label.code, innerWidthMm)}pt"`
-      : '';
-  const copy = `<div class="label-copy"><strong>Mã kích hoạt bảo hành</strong><b${codeStyle}>${escapeHtml(label.code)}</b>${labelType === 'QR' ? '<small class="label-guide">Quét QR để kích hoạt</small>' : ''}<small>Kích hoạt trước ${expiresAt}</small></div>`;
+      ? resolveTextCodeFontSizePt(label.code, codeWidthMm)
+      : resolveQrCodeFontSizePt(label.code, codeWidthMm);
+  const codeStyle = ` style="font-size:${codeFontSizePt}pt"`;
+  const fitAttributes =
+    labelType === 'QR' ? ' data-fit-text data-min-font-size="4"' : '';
+  const showActivationCode =
+    labelType === 'TEXT' || renderOptions.showActivationCode;
+  const showScanInstruction =
+    labelType === 'QR' && renderOptions.showScanInstruction;
+  const showExpiryDate = labelType === 'TEXT' || renderOptions.showExpiryDate;
+  const copyContent = [
+    showActivationCode ? '<strong>Mã kích hoạt bảo hành</strong>' : '',
+    showActivationCode
+      ? `<b${fitAttributes}${codeStyle}>${escapeHtml(label.code)}</b>`
+      : '',
+    showScanInstruction
+      ? '<small class="label-guide">Quét QR để kích hoạt</small>'
+      : '',
+    showExpiryDate ? `<small>Kích hoạt trước ${expiresAt}</small>` : '',
+  ].join('');
+  const copy = copyContent
+    ? `<div class="label-copy">${copyContent}</div>`
+    : '';
   if (labelType === 'QR') {
-    return `<article class="label label--qr"><div class="label-qr">${label.qrSvg ?? ''}</div>${copy}</article>`;
+    const qrClassName = copyContent ? 'label--qr' : 'label--qr-only';
+    return `<article class="label ${qrClassName}"><div class="label-qr">${label.qrSvg ?? ''}</div>${copy}</article>`;
   }
   return `<article class="label label--text">${copy}</article>`;
 }
@@ -191,8 +209,4 @@ function formatDate(value: Date) {
     dateStyle: 'short',
     timeZone: 'Asia/Ho_Chi_Minh',
   }).format(value);
-}
-
-function roundMillimeters(value: number) {
-  return Math.round(value * 10) / 10;
 }

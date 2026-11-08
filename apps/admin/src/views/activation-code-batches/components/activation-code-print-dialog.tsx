@@ -8,6 +8,7 @@ import {
   type ActivationCodePrintJob,
   type ActivationLabelPrintMode,
   type ActivationLabelType,
+  type ActivationQrLabelRenderOptions,
 } from "@repo/shared";
 import {
   ACTIVATION_LABEL_PRINTABLE_HEIGHT_MM,
@@ -16,10 +17,13 @@ import {
   DEFAULT_ACTIVATION_LABEL_WIDTH_MM,
   MIN_ACTIVATION_LABEL_HEIGHT_MM,
   MIN_ACTIVATION_LABEL_WIDTH_MM,
+  DEFAULT_ACTIVATION_QR_LABEL_RENDER_OPTIONS,
 } from "@repo/shared/constants";
 import {
   isActivationLabelSizeValid,
+  isActivationQrSizeValid,
   resolveActivationLabelLayout,
+  resolveActivationQrSizeRange,
 } from "@repo/shared/utils";
 import {
   Button,
@@ -36,10 +40,18 @@ import {
   TabsTrigger,
 } from "@repo/ui";
 import { useMutation } from "@tanstack/react-query";
-import { File, Info, Loader2, Printer, type LucideIcon } from "lucide-react";
+import {
+  File,
+  Info,
+  Loader2,
+  Printer,
+  RotateCcw,
+  type LucideIcon,
+} from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ActivationCodeLabelPreview } from "./activation-code-label-preview";
+import { ActivationCodeQrLabelSettings } from "./activation-code-qr-label-settings";
 
 export type ActivationCodePrintDialogProps = {
   batch: ActivationCodeBatchListItem;
@@ -77,10 +89,23 @@ export function ActivationCodePrintFormDialog({
   const [labelHeightMm, setLabelHeightMm] = useState(
     String(DEFAULT_ACTIVATION_LABEL_HEIGHT_MM),
   );
+  const [qrRenderOptions, setQrRenderOptions] =
+    useState<ActivationQrLabelRenderOptions>({
+      ...DEFAULT_ACTIVATION_QR_LABEL_RENDER_OPTIONS,
+    });
+
+  const resetForm = useCallback(() => {
+    setFrom("1");
+    setTo(String(batch.quantity));
+    setPrintMode("A4_SHEET");
+    setLabelWidthMm(String(DEFAULT_ACTIVATION_LABEL_WIDTH_MM));
+    setLabelHeightMm(String(DEFAULT_ACTIVATION_LABEL_HEIGHT_MM));
+    setQrRenderOptions({ ...DEFAULT_ACTIVATION_QR_LABEL_RENDER_OPTIONS });
+  }, [batch.quantity]);
 
   useEffect(() => {
-    if (open) setPrintMode("A4_SHEET");
-  }, [open]);
+    if (open) resetForm();
+  }, [open, resetForm]);
 
   const parsedLabelWidthMm = Number(labelWidthMm);
   const parsedLabelHeightMm = Number(labelHeightMm);
@@ -103,16 +128,45 @@ export function ActivationCodePrintFormDialog({
         labelWidthMm: parsedLabelWidthMm,
       })
     : null;
+  const effectiveRenderOptions: ActivationQrLabelRenderOptions =
+    printMode === "THERMAL_ROLL"
+      ? { ...qrRenderOptions, foregroundColor: "#000000" }
+      : qrRenderOptions;
+  const hasQrCopy =
+    effectiveRenderOptions.showActivationCode ||
+    effectiveRenderOptions.showExpiryDate ||
+    effectiveRenderOptions.showScanInstruction;
+  const qrLabelSize = hasValidLabelSize
+    ? { labelHeightMm: parsedLabelHeightMm, labelWidthMm: parsedLabelWidthMm }
+    : {
+        labelHeightMm: DEFAULT_ACTIVATION_LABEL_HEIGHT_MM,
+        labelWidthMm: DEFAULT_ACTIVATION_LABEL_WIDTH_MM,
+      };
+  const qrSizeRange = resolveActivationQrSizeRange(qrLabelSize, hasQrCopy);
+  const hasValidQrSize =
+    labelType !== "QR" ||
+    (hasValidLabelSize &&
+      isActivationQrSizeValid(
+        effectiveRenderOptions.qrSizeMm,
+        qrLabelSize,
+        hasQrCopy,
+      ));
   const requestMutation = useMutation({
     mutationFn: () =>
-      activationCodesService.requestPrintJob(batch.id, {
-        from: Number(from),
-        labelHeightMm: parsedLabelHeightMm,
-        labelWidthMm: parsedLabelWidthMm,
-        labelType,
-        printMode,
-        to: Number(to),
-      }),
+      activationCodesService.requestPrintJob(
+        batch.id,
+        {
+          from: Number(from),
+          labelHeightMm: parsedLabelHeightMm,
+          labelWidthMm: parsedLabelWidthMm,
+          labelType,
+          printMode,
+          to: Number(to),
+        },
+        labelType === "QR"
+          ? { renderOptions: effectiveRenderOptions }
+          : undefined,
+      ),
     onError: () => toast.error(t("printError")),
     onSuccess: (job) => {
       onJobRequested(batch, job);
@@ -157,7 +211,7 @@ export function ActivationCodePrintFormDialog({
             >
               <section
                 aria-labelledby="activation-label-print-mode-title"
-                className="space-y-3  border-y border-y-slate-200 py-4 dark:border-y-slate-800 dark:bg-slate-900/40"
+                className="space-y-3 rounded-lg border border-slate-200 p-4 dark:border-slate-800 dark:bg-slate-900/40"
               >
                 <h3
                   className="text-sm font-semibold text-slate-950 dark:text-slate-50"
@@ -231,6 +285,15 @@ export function ActivationCodePrintFormDialog({
                 >
                   {t("printRangeInvalid", { count: batch.quantity })}
                 </p>
+              ) : null}
+
+              {labelType === "QR" ? (
+                <ActivationCodeQrLabelSettings
+                  onChange={setQrRenderOptions}
+                  options={qrRenderOptions}
+                  printMode={printMode}
+                  qrSizeRange={qrSizeRange}
+                />
               ) : null}
 
               <div className="space-y-3 border-t border-slate-200 pt-4 dark:border-slate-800">
@@ -318,44 +381,61 @@ export function ActivationCodePrintFormDialog({
               className="mt-4 min-h-0 flex-1 overflow-y-auto pr-1 duration-200 data-[state=active]:animate-in data-[state=active]:fade-in-0 data-[state=active]:slide-in-from-bottom-1 motion-reduce:animate-none"
               value="preview"
             >
-              {layout ? (
+              {layout && hasValidQrSize ? (
                 <ActivationCodeLabelPreview
                   expiresAt={formatDate(batch.expiresAt, { locale })}
                   labelHeightMm={parsedLabelHeightMm}
                   labelWidthMm={parsedLabelWidthMm}
                   labelType={labelType}
                   printMode={printMode}
+                  renderOptions={effectiveRenderOptions}
                 />
               ) : (
                 <p
                   className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300"
                   role="alert"
                 >
-                  {t("printLayoutInvalid")}
+                  {t(layout ? "qrSizeInvalid" : "printLayoutInvalid")}
                 </p>
               )}
             </TabsContent>
           </Tabs>
-          <div className="mt-4 flex shrink-0 justify-end gap-2 border-t border-slate-200 pt-4 dark:border-slate-800">
+          <div className="mt-4 flex shrink-0 flex-col-reverse gap-2 border-t border-slate-200 pt-4 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800">
             <Button
               disabled={requestMutation.isPending}
-              onClick={() => onOpenChange(false)}
+              onClick={resetForm}
               type="button"
               variant="secondary"
             >
-              {t("cancel")}
+              <RotateCcw className="size-4" />
+              {t("restoreDefaults")}
             </Button>
-            <Button
-              disabled={requestMutation.isPending || !layout || !hasValidRange}
-              type="submit"
-            >
-              {requestMutation.isPending ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                <Printer className="size-4" />
-              )}
-              {t("printSubmit")}
-            </Button>
+            <div className="flex justify-end gap-2">
+              <Button
+                disabled={requestMutation.isPending}
+                onClick={() => onOpenChange(false)}
+                type="button"
+                variant="secondary"
+              >
+                {t("cancel")}
+              </Button>
+              <Button
+                disabled={
+                  requestMutation.isPending ||
+                  !layout ||
+                  !hasValidRange ||
+                  !hasValidQrSize
+                }
+                type="submit"
+              >
+                {requestMutation.isPending ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <Printer className="size-4" />
+                )}
+                {t("printSubmit")}
+              </Button>
+            </div>
           </div>
         </form>
       </DialogContent>

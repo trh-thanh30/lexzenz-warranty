@@ -60,4 +60,41 @@ describe('ActivationLabelQrService', () => {
     expect(first).not.toContain('<image');
     expect(first).not.toContain('http://www.w3.org/1999/xlink');
   });
+
+  it('applies a supported foreground color to a square QR', async () => {
+    const service = createService(
+      'https://portal.example.com/vi/bao-hanh/kich-hoat',
+    );
+
+    const svg = await service.createSvg('SP-ABCD1234', {
+      foregroundColor: '#B91C1C',
+      qrSizeMm: null,
+      qrStyle: 'SQUARE',
+      showActivationCode: true,
+      showExpiryDate: true,
+      showScanInstruction: true,
+    });
+
+    expect(svg).toContain('stroke="#B91C1C"');
+  });
+
+  it('rounds data modules while keeping function modules square', async () => {
+    const service = createService(
+      'https://portal.example.com/vi/bao-hanh/kich-hoat',
+    );
+
+    const svg = await service.createSvg('SP-ABCD1234', {
+      foregroundColor: '#1D4ED8',
+      qrSizeMm: null,
+      qrStyle: 'ROUNDED',
+      showActivationCode: true,
+      showExpiryDate: true,
+      showScanInstruction: true,
+    });
+
+    expect(svg).toContain('stroke="#1D4ED8"');
+    expect(svg).toContain('stroke-linecap="round"');
+    expect(svg).toContain('fill="#1D4ED8"');
+    expect(svg).not.toContain('<image');
+  });
 });

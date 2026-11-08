@@ -10,6 +10,13 @@ const qrDialogSource = readFileSync(
   new URL("./components/activation-code-qr-print-dialog.tsx", import.meta.url),
   "utf8",
 );
+const qrSettingsSource = readFileSync(
+  new URL(
+    "./components/activation-code-qr-label-settings.tsx",
+    import.meta.url,
+  ),
+  "utf8",
+);
 const tableSource = readFileSync(
   new URL("./components/activation-code-batches-table.tsx", import.meta.url),
   "utf8",
@@ -41,7 +48,8 @@ test("print dialog lets the operator choose A4 or thermal output", () => {
   assert.match(dialogSource, /printMode,/);
   assert.match(dialogSource, /printMode === "A4_SHEET"/);
   assert.match(dialogSource, /printThermalPreview/);
-  assert.match(dialogSource, /if \(open\) setPrintMode\("A4_SHEET"\)/);
+  assert.match(dialogSource, /if \(open\) resetForm\(\)/);
+  assert.match(dialogSource, /setPrintMode\("A4_SHEET"\)/);
 });
 
 test("batch actions expose separate text and QR print dialogs", () => {
@@ -58,6 +66,39 @@ test("print dialog validates the selected range before creating a job", () => {
   assert.match(dialogSource, /hasValidRange/);
   assert.match(dialogSource, /printRangeInvalid/);
   assert.match(dialogSource, /!hasValidRange/);
+});
+
+test("QR print dialog sends per-job render settings and resets them when opened", () => {
+  assert.match(dialogSource, /DEFAULT_ACTIVATION_QR_LABEL_RENDER_OPTIONS/);
+  assert.match(dialogSource, /effectiveRenderOptions/);
+  assert.match(dialogSource, /renderOptions: effectiveRenderOptions/);
+  assert.match(dialogSource, /<ActivationCodeQrLabelSettings/);
+  assert.match(dialogSource, /labelType === "QR"/);
+  assert.match(dialogSource, /foregroundColor: "#000000"/);
+});
+
+test("QR settings expose style, safe colors, and optional label copy", () => {
+  assert.match(qrSettingsSource, /ACTIVATION_QR_LABEL_FOREGROUND_COLORS/);
+  assert.match(qrSettingsSource, /value="SQUARE"/);
+  assert.match(qrSettingsSource, /value="ROUNDED"/);
+  assert.equal(qrSettingsSource.match(/<QrContentSwitch/g)?.length, 3);
+  assert.match(qrSettingsSource, /printMode === "THERMAL_ROLL"/);
+  assert.match(qrSettingsSource, /value="AUTO"/);
+  assert.match(qrSettingsSource, /value="CUSTOM"/);
+  assert.match(qrSettingsSource, /qrSizeRange\.automatic/);
+  assert.match(qrSettingsSource, /qrSizeMm/);
+});
+
+test("both print forms can restore every field to its defaults", () => {
+  assert.match(dialogSource, /const resetForm = useCallback/);
+  assert.match(dialogSource, /setFrom\("1"\)/);
+  assert.match(dialogSource, /setTo\(String\(batch\.quantity\)\)/);
+  assert.match(dialogSource, /setPrintMode\("A4_SHEET"\)/);
+  assert.match(dialogSource, /DEFAULT_ACTIVATION_LABEL_WIDTH_MM/);
+  assert.match(dialogSource, /DEFAULT_ACTIVATION_LABEL_HEIGHT_MM/);
+  assert.match(dialogSource, /DEFAULT_ACTIVATION_QR_LABEL_RENDER_OPTIONS/);
+  assert.match(dialogSource, /onClick=\{resetForm\}/);
+  assert.match(dialogSource, /restoreDefaults/);
 });
 
 test("print dialog remains scrollable on short mobile screens", () => {
@@ -114,6 +155,24 @@ test("print layout controls are translated", () => {
       "textPrintPreviewTitle",
       "printSettingsTab",
       "printPreviewTab",
+      "qrAppearanceTitle",
+      "qrStyleTitle",
+      "qrStyleSquare",
+      "qrStyleRounded",
+      "qrColorTitle",
+      "qrThermalColorNotice",
+      "qrContentTitle",
+      "qrShowActivationCode",
+      "qrShowExpiryDate",
+      "qrShowScanInstruction",
+      "qrSizeTitle",
+      "qrSizeAuto",
+      "qrSizeCustom",
+      "qrSizeInput",
+      "qrSizeAutoDescription",
+      "qrSizeCustomDescription",
+      "qrSizeInvalid",
+      "restoreDefaults",
     ]) {
       assert.equal(typeof activationCodes[key], "string", key);
     }

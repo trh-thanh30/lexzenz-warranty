@@ -11,8 +11,10 @@ import { Injectable } from '@nestjs/common';
 import type {
   ActivationLabelPrintMode,
   ActivationLabelType,
+  ActivationQrLabelRenderOptions,
 } from '@repo/shared';
 import {
+  DEFAULT_ACTIVATION_QR_LABEL_RENDER_OPTIONS,
   DEFAULT_ACTIVATION_LABEL_HEIGHT_MM,
   DEFAULT_ACTIVATION_LABEL_WIDTH_MM,
 } from '@repo/shared/constants';
@@ -39,6 +41,7 @@ export class CreatePrintableActivationLabelsUseCase {
       labelWidthMm?: number;
       labelType?: ActivationLabelType;
       printMode?: ActivationLabelPrintMode;
+      renderOptions?: ActivationQrLabelRenderOptions;
       to?: number;
       onProgress?: (progressPercent: number) => Promise<void> | void;
     },
@@ -63,6 +66,8 @@ export class CreatePrintableActivationLabelsUseCase {
     const codes = batch.codes.slice(from - 1, boundedTo);
     if (!codes.length) throw new NotFoundError('No activation codes to print');
     const labelType = options?.labelType ?? 'TEXT';
+    const renderOptions =
+      options?.renderOptions ?? DEFAULT_ACTIVATION_QR_LABEL_RENDER_OPTIONS;
     await options?.onProgress?.(QR_GENERATION_PROGRESS_START);
 
     const labels: PrintableActivationLabel[] = [];
@@ -80,7 +85,7 @@ export class CreatePrintableActivationLabelsUseCase {
               code: decryptedCode,
               qrSvg:
                 labelType === 'QR'
-                  ? await this.qr.createSvg(decryptedCode)
+                  ? await this.qr.createSvg(decryptedCode, renderOptions)
                   : undefined,
             };
           }),
@@ -113,6 +118,7 @@ export class CreatePrintableActivationLabelsUseCase {
           options?.labelWidthMm ?? DEFAULT_ACTIVATION_LABEL_WIDTH_MM,
         labelType,
         printMode: options?.printMode ?? 'A4_SHEET',
+        renderOptions,
       },
     );
     const pdf = await this.pdfRenderer.createPdf(html);

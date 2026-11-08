@@ -4,6 +4,7 @@ import { activation_code_print_job_status } from '@prisma/client';
 import type {
   ActivationLabelPrintMode,
   ActivationLabelType,
+  ActivationQrLabelRenderOptions,
 } from '@repo/shared';
 
 @Injectable()
@@ -32,6 +33,7 @@ export class ActivationCodePrintJobsRepository {
     labelWidthMm: number;
     labelType: ActivationLabelType;
     printMode: ActivationLabelPrintMode;
+    renderOptions: ActivationQrLabelRenderOptions;
     requestedById: string;
     templateVersion: number;
     to: number;
@@ -46,6 +48,7 @@ export class ActivationCodePrintJobsRepository {
         label_width_mm: input.labelWidthMm,
         label_type: input.labelType,
         print_mode: input.printMode,
+        render_options: { ...input.renderOptions },
         template_version: input.templateVersion,
         to_index: input.to,
       },

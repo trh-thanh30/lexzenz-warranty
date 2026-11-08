@@ -3,11 +3,16 @@ import { activationCodeConfig } from '@/config';
 import { ActivationCodeBatchesRepository } from '@/modules/activation-codes/repository/activation-code-batches.repository';
 import { ActivationCodePrintJobsRepository } from '@/modules/activation-codes/repository/activation-code-print-jobs.repository';
 import { ActivationLabelPrintQueueService } from '@/modules/activation-codes/services/activation-label-print-queue.service';
+import {
+  createActivationQrLabelRenderOptionsFingerprint,
+  resolveActivationQrLabelRenderOptions,
+} from '@/modules/activation-codes/utils/activation-label-render-options.util';
 import { Inject, Injectable } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import type {
   ActivationLabelPrintMode,
   ActivationLabelType,
+  ActivationQrLabelRenderOptionsInput,
 } from '@repo/shared';
 import {
   ACTIVATION_LABEL_PRINT_MODES,
@@ -15,7 +20,10 @@ import {
   DEFAULT_ACTIVATION_LABEL_HEIGHT_MM,
   DEFAULT_ACTIVATION_LABEL_WIDTH_MM,
 } from '@repo/shared/constants';
-import { isActivationLabelSizeValid } from '@repo/shared/utils';
+import {
+  isActivationLabelSizeValid,
+  isActivationQrSizeValid,
+} from '@repo/shared/utils';
 
 @Injectable()
 export class RequestActivationLabelPrintJobUseCase {
@@ -34,6 +42,7 @@ export class RequestActivationLabelPrintJobUseCase {
     labelWidthMm?: number;
     labelType?: ActivationLabelType;
     printMode?: ActivationLabelPrintMode;
+    renderOptions?: ActivationQrLabelRenderOptionsInput;
     requestedById: string;
     to?: number;
   }) {
@@ -83,7 +92,32 @@ export class RequestActivationLabelPrintJobUseCase {
     }
 
     const boundedTo = Math.min(to, batch.codes.length);
-    const idempotencyKey = `activation-labels-v${this.config.printTemplateVersion}-${labelType}-${printMode}-${input.batchId}-${from}-${boundedTo}-${labelWidthMm}x${labelHeightMm}`;
+    const renderOptions = resolveActivationQrLabelRenderOptions(
+      labelType === 'QR' ? input.renderOptions : undefined,
+      printMode,
+    );
+    const hasQrCopy =
+      renderOptions.showActivationCode ||
+      renderOptions.showExpiryDate ||
+      renderOptions.showScanInstruction;
+    if (
+      labelType === 'QR' &&
+      !isActivationQrSizeValid(
+        renderOptions.qrSizeMm,
+        { labelHeightMm, labelWidthMm },
+        hasQrCopy,
+      )
+    ) {
+      throw new BadRequestError(
+        'Activation QR label size is invalid',
+        'ACTIVATION_QR_LABEL_SIZE_INVALID',
+      );
+    }
+    const renderOptionsSuffix =
+      labelType === 'QR'
+        ? `-${createActivationQrLabelRenderOptionsFingerprint(renderOptions)}`
+        : '';
+    const idempotencyKey = `activation-labels-v${this.config.printTemplateVersion}-${labelType}-${printMode}-${input.batchId}-${from}-${boundedTo}-${labelWidthMm}x${labelHeightMm}${renderOptionsSuffix}`;
     const existing = await this.jobs.findByIdempotencyKey(idempotencyKey);
     if (existing) {
       if (existing.status === 'COMPLETED') return existing;
@@ -99,7 +133,7 @@ export class RequestActivationLabelPrintJobUseCase {
       return this.jobs.markQueued(existing.id, bullJob.id ?? existing.id);
     }
 
-    let job;
+    let job: Awaited<ReturnType<ActivationCodePrintJobsRepository['create']>>;
     try {
       job = await this.jobs.create({
         batchId: input.batchId,
@@ -109,6 +143,7 @@ export class RequestActivationLabelPrintJobUseCase {
         labelWidthMm,
         labelType,
         printMode,
+        renderOptions,
         requestedById: input.requestedById,
         templateVersion: this.config.printTemplateVersion,
         to: boundedTo,
