@@ -70,6 +70,7 @@ describe('ActivationLabelPrintProcessor', () => {
         printMode: 'THERMAL_ROLL',
         renderOptions: {
           foregroundColor: '#000000',
+          qrSizeMm: null,
           qrStyle: 'ROUNDED',
           showActivationCode: false,
           showExpiryDate: true,

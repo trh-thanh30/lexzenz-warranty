@@ -163,12 +163,15 @@ test("public warranty terminology distinguishes every customer-facing code", asy
 
   for (const messages of [vi, en]) {
     const allPublicText = collectMessageText(messages);
+    const warrantyText = collectMessageText(messages.Warranty);
     const activateText = collectMessageText(messages.Warranty.activate);
     const lookupText = collectMessageText(messages.Warranty.lookup);
     const requestText = collectMessageText(messages.Warranty.request);
     const trackText = collectMessageText(messages.Warranty.track);
 
     assert.doesNotMatch(allPublicText, /E-Warranty|e-warranty|FJ-/);
+    assert.match(warrantyText, /Fujitek & Lexzenz/);
+    assert.doesNotMatch(warrantyText, /FUJITEK|Fujitek\s*[–-]\s*Lexzenz/);
     assert.match(activateText, /SP-/);
     assert.doesNotMatch(activateText, /WM-|CLM-/);
     assert.match(lookupText, /WM-/);

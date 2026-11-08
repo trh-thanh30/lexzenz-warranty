@@ -23,7 +23,10 @@ export function WarrantyServicePageShell({
 }: WarrantyServicePageShellProps) {
   return (
     <main
-      className={cn("min-h-screen bg-white text-deep-black", mainClassName)}
+      className={cn(
+        "min-h-screen bg-white font-medium text-deep-black",
+        mainClassName,
+      )}
     >
       <WarrantyPageHero {...hero} />
       <Container
