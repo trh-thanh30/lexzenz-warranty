@@ -49,6 +49,7 @@ describe('CreatePrintableActivationLabelsUseCase', () => {
     expect(crypto.decrypt).not.toHaveBeenCalledWith('cipher-2');
     expect(qr.createSvg).toHaveBeenCalledWith('SP-1', {
       foregroundColor: '#000000',
+      qrSizeMm: null,
       qrStyle: 'SQUARE',
       showActivationCode: true,
       showExpiryDate: true,

@@ -11,6 +11,11 @@ import QRCode from 'qrcode';
 
 const QR_ERROR_CORRECTION_LEVEL = 'M';
 const QR_QUIET_ZONE_MODULES = 4;
+const ROUNDED_QR_MODULE_INSET = 0.04;
+const ROUNDED_QR_MODULE_SIZE = 1 - ROUNDED_QR_MODULE_INSET * 2;
+const ROUNDED_QR_MODULE_RADIUS = 0.2;
+const ROUNDED_QR_MODULE_STRAIGHT_EDGE =
+  ROUNDED_QR_MODULE_SIZE - ROUNDED_QR_MODULE_RADIUS * 2;
 
 @Injectable()
 export class ActivationLabelQrService {
@@ -48,16 +53,30 @@ export class ActivationLabelQrService {
       );
     }
 
-    return QRCode.toString(activationUrl, {
-      color: {
-        dark: options.foregroundColor,
-        light: '#FFFFFFFF',
-      },
-      errorCorrectionLevel: QR_ERROR_CORRECTION_LEVEL,
-      margin: QR_QUIET_ZONE_MODULES,
-      type: 'svg',
-    });
+    return Promise.resolve(
+      renderSquareQrSvg(activationUrl, options.foregroundColor),
+    );
   }
+}
+
+function renderSquareQrSvg(value: string, foregroundColor: string) {
+  const qr = QRCode.create(value, {
+    errorCorrectionLevel: QR_ERROR_CORRECTION_LEVEL,
+  });
+  const moduleCount = qr.modules.size;
+  const svgSize = moduleCount + QR_QUIET_ZONE_MODULES * 2;
+  const squareModules: string[] = [];
+
+  for (let row = 0; row < moduleCount; row += 1) {
+    for (let column = 0; column < moduleCount; column += 1) {
+      if (!qr.modules.get(row, column)) continue;
+      const x = column + QR_QUIET_ZONE_MODULES;
+      const y = row + QR_QUIET_ZONE_MODULES;
+      squareModules.push(`M${x} ${y}h1v1H${x}z`);
+    }
+  }
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${svgSize} ${svgSize}" shape-rendering="crispEdges"><path fill="#FFFFFF" d="M0 0h${svgSize}v${svgSize}H0z"/><path data-module-shape="square" fill="${foregroundColor}" d="${squareModules.join('')}"/></svg>`;
 }
 
 function renderRoundedQrSvg(value: string, foregroundColor: string) {
@@ -67,36 +86,32 @@ function renderRoundedQrSvg(value: string, foregroundColor: string) {
   const moduleCount = qr.modules.size;
   const svgSize = moduleCount + QR_QUIET_ZONE_MODULES * 2;
   const squareModules: string[] = [];
-  const roundedRuns: string[] = [];
+  const roundedModules: string[] = [];
 
   for (let row = 0; row < moduleCount; row += 1) {
-    let runStart = -1;
-    const flushRoundedRun = (runEnd: number) => {
-      if (runStart < 0) return;
-      const runLength = runEnd - runStart;
-      roundedRuns.push(
-        `M${runStart + QR_QUIET_ZONE_MODULES + 0.5} ${row + QR_QUIET_ZONE_MODULES + 0.5}h${runLength - 1}`,
-      );
-      runStart = -1;
-    };
+    for (let column = 0; column < moduleCount; column += 1) {
+      const isDark = Boolean(qr.modules.get(row, column));
+      if (!isDark) continue;
 
-    for (let column = 0; column <= moduleCount; column += 1) {
-      const isDark =
-        column < moduleCount && Boolean(qr.modules.get(row, column));
-      const isReserved = isDark && Boolean(qr.modules.isReserved(row, column));
-
+      const isReserved = Boolean(qr.modules.isReserved(row, column));
+      const x = column + QR_QUIET_ZONE_MODULES;
+      const y = row + QR_QUIET_ZONE_MODULES;
       if (isReserved) {
-        flushRoundedRun(column);
-        const x = column + QR_QUIET_ZONE_MODULES;
-        const y = row + QR_QUIET_ZONE_MODULES;
         squareModules.push(`M${x} ${y}h1v1H${x}z`);
-      } else if (isDark) {
-        if (runStart < 0) runStart = column;
       } else {
-        flushRoundedRun(column);
+        roundedModules.push(renderRoundedModulePath(x, y));
       }
     }
   }
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${svgSize} ${svgSize}" shape-rendering="geometricPrecision"><path fill="#FFFFFF" d="M0 0h${svgSize}v${svgSize}H0z"/><path fill="${foregroundColor}" d="${squareModules.join('')}"/><path fill="none" stroke="${foregroundColor}" stroke-width="0.82" stroke-linecap="round" d="${roundedRuns.join('')}"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${svgSize} ${svgSize}" shape-rendering="geometricPrecision"><path fill="#FFFFFF" d="M0 0h${svgSize}v${svgSize}H0z"/><path fill="${foregroundColor}" d="${squareModules.join('')}"/><path data-module-shape="rounded" fill="${foregroundColor}" d="${roundedModules.join('')}"/></svg>`;
+}
+
+function renderRoundedModulePath(x: number, y: number) {
+  const left = x + ROUNDED_QR_MODULE_INSET;
+  const top = y + ROUNDED_QR_MODULE_INSET;
+  const radius = ROUNDED_QR_MODULE_RADIUS;
+  const edge = ROUNDED_QR_MODULE_STRAIGHT_EDGE;
+
+  return `M${left + radius} ${top}h${edge}a${radius} ${radius} 0 0 1 ${radius} ${radius}v${edge}a${radius} ${radius} 0 0 1 -${radius} ${radius}h-${edge}a${radius} ${radius} 0 0 1 -${radius} -${radius}v-${edge}a${radius} ${radius} 0 0 1 ${radius} -${radius}z`;
 }

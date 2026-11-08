@@ -75,7 +75,9 @@ describe('ActivationLabelQrService', () => {
       showScanInstruction: true,
     });
 
-    expect(svg).toContain('stroke="#B91C1C"');
+    expect(svg).toContain('data-module-shape="square"');
+    expect(svg).toContain('fill="#B91C1C"');
+    expect(svg).not.toContain('stroke=');
   });
 
   it('rounds data modules while keeping function modules square', async () => {
@@ -92,9 +94,11 @@ describe('ActivationLabelQrService', () => {
       showScanInstruction: true,
     });
 
-    expect(svg).toContain('stroke="#1D4ED8"');
-    expect(svg).toContain('stroke-linecap="round"');
+    expect(svg).toContain('data-module-shape="rounded"');
+    expect(svg).toContain('a0.2 0.2');
     expect(svg).toContain('fill="#1D4ED8"');
+    expect(svg).not.toContain('stroke=');
+    expect(svg).not.toContain('stroke-linecap=');
     expect(svg).not.toContain('<image');
   });
 });
