@@ -1,7 +1,6 @@
 import {
   ACTIVATION_LABEL_PRINT_MODES,
   ACTIVATION_LABEL_TYPES,
-  ACTIVATION_QR_LABEL_FOREGROUND_COLORS,
   ACTIVATION_QR_LABEL_STYLES,
 } from "../constants/activation-label-layout.ts";
 
@@ -19,8 +18,7 @@ export type ActivationLabelType = (typeof ACTIVATION_LABEL_TYPES)[number];
 export type ActivationQrLabelStyle =
   (typeof ACTIVATION_QR_LABEL_STYLES)[number];
 
-export type ActivationQrLabelForegroundColor =
-  (typeof ACTIVATION_QR_LABEL_FOREGROUND_COLORS)[number];
+export type ActivationQrLabelForegroundColor = `#${string}`;
 
 export type ActivationQrLabelRenderOptions = {
   foregroundColor: ActivationQrLabelForegroundColor;

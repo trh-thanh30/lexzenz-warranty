@@ -2,12 +2,15 @@
 
 import type {
   ActivationLabelPrintMode,
-  ActivationQrLabelForegroundColor,
   ActivationQrLabelRenderOptions,
 } from "@repo/shared";
 import { ACTIVATION_QR_LABEL_FOREGROUND_COLORS } from "@repo/shared/constants";
+import {
+  isActivationQrForegroundColorValid,
+  normalizeActivationQrForegroundColor,
+} from "@repo/shared/utils";
 import { Input, RadioGroup, RadioGroupItem, Switch } from "@repo/ui";
-import { Info } from "lucide-react";
+import { Info, Pencil } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 type ActivationCodeQrLabelSettingsProps = {
@@ -18,7 +21,7 @@ type ActivationCodeQrLabelSettingsProps = {
 };
 
 const QR_COLOR_LABEL_KEYS: Record<
-  ActivationQrLabelForegroundColor,
+  (typeof ACTIVATION_QR_LABEL_FOREGROUND_COLORS)[number],
   "qrColorBlack" | "qrColorBlue" | "qrColorCharcoal" | "qrColorRed"
 > = {
   "#000000": "qrColorBlack",
@@ -35,6 +38,12 @@ export function ActivationCodeQrLabelSettings({
 }: ActivationCodeQrLabelSettingsProps) {
   const t = useTranslations("ActivationCodeBatches");
   const isThermal = printMode === "THERMAL_ROLL";
+  const isPresetColor = ACTIVATION_QR_LABEL_FOREGROUND_COLORS.some(
+    (color) => color === options.foregroundColor,
+  );
+  const hasValidQrColor = isActivationQrForegroundColorValid(
+    options.foregroundColor,
+  );
   const hasValidCustomQrSize =
     options.qrSizeMm === null ||
     (Number.isFinite(options.qrSizeMm) &&
@@ -102,43 +111,97 @@ export function ActivationCodeQrLabelSettings({
           >
             {t("qrColorTitle")}
           </p>
-          <RadioGroup
-            aria-labelledby="activation-qr-color-title"
-            className="flex min-h-10 flex-wrap items-center gap-2"
-            disabled={isThermal}
-            onValueChange={(value) =>
-              updateOption(
-                "foregroundColor",
-                value as ActivationQrLabelForegroundColor,
-              )
-            }
-            value={isThermal ? "#000000" : options.foregroundColor}
-          >
-            {ACTIVATION_QR_LABEL_FOREGROUND_COLORS.map((color) => {
-              const label = t(QR_COLOR_LABEL_KEYS[color]);
+          <div className="flex min-h-10 flex-wrap items-center gap-2">
+            <RadioGroup
+              aria-labelledby="activation-qr-color-title"
+              className="flex flex-wrap items-center gap-2"
+              disabled={isThermal}
+              onValueChange={(value) =>
+                updateOption(
+                  "foregroundColor",
+                  normalizeActivationQrForegroundColor(value),
+                )
+              }
+              value={
+                isThermal
+                  ? "#000000"
+                  : isPresetColor
+                    ? options.foregroundColor
+                    : ""
+              }
+            >
+              {ACTIVATION_QR_LABEL_FOREGROUND_COLORS.map((color) => {
+                const label = t(QR_COLOR_LABEL_KEYS[color]);
 
-              return (
-                <label
-                  className="relative flex size-10 cursor-pointer items-center justify-center rounded-md border border-slate-200 bg-white transition hover:border-slate-400 has-data-[state=checked]:border-slate-950 has-data-[state=checked]:ring-2 has-data-[state=checked]:ring-slate-950/15 has-data-[disabled]:cursor-not-allowed has-data-[disabled]:opacity-50 dark:border-slate-700 dark:bg-slate-950 dark:has-data-[state=checked]:border-slate-100"
-                  htmlFor={`qr-color-${color.slice(1)}`}
-                  key={color}
-                  title={label}
-                >
-                  <RadioGroupItem
-                    aria-label={label}
-                    className="sr-only"
-                    id={`qr-color-${color.slice(1)}`}
-                    value={color}
-                  />
-                  <span
-                    aria-hidden="true"
-                    className="size-5 rounded-sm border border-black/10"
-                    style={{ backgroundColor: color }}
-                  />
-                </label>
-              );
-            })}
-          </RadioGroup>
+                return (
+                  <label
+                    className="relative flex size-10 cursor-pointer items-center justify-center rounded-md border border-slate-200 bg-white transition hover:border-slate-400 has-data-[state=checked]:border-slate-950 has-data-[state=checked]:ring-2 has-data-[state=checked]:ring-slate-950/15 has-data-[disabled]:cursor-not-allowed has-data-[disabled]:opacity-50 dark:border-slate-700 dark:bg-slate-950 dark:has-data-[state=checked]:border-slate-100"
+                    htmlFor={`qr-color-${color.slice(1)}`}
+                    key={color}
+                    title={label}
+                  >
+                    <RadioGroupItem
+                      aria-label={label}
+                      className="sr-only"
+                      id={`qr-color-${color.slice(1)}`}
+                      value={color}
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="size-5 rounded-sm border border-black/10"
+                      style={{ backgroundColor: color }}
+                    />
+                  </label>
+                );
+              })}
+            </RadioGroup>
+            <label
+              className={`relative flex size-10 cursor-pointer items-center justify-center rounded-md border bg-white transition hover:border-slate-400 focus-within:ring-2 focus-within:ring-slate-950/20 dark:bg-slate-950 dark:focus-within:ring-slate-100/20 ${
+                !isPresetColor && !isThermal
+                  ? "border-slate-950 ring-2 ring-slate-950/15 dark:border-slate-100"
+                  : "border-slate-200 dark:border-slate-700"
+              } ${isThermal ? "cursor-not-allowed opacity-50" : ""}`}
+              htmlFor="qr-color-custom"
+              title={t("qrColorCustom")}
+            >
+              <input
+                aria-describedby="activation-qr-color-error"
+                aria-label={t("qrColorCustom")}
+                className="sr-only"
+                disabled={isThermal}
+                id="qr-color-custom"
+                onChange={(event) =>
+                  updateOption(
+                    "foregroundColor",
+                    normalizeActivationQrForegroundColor(event.target.value),
+                  )
+                }
+                type="color"
+                value={options.foregroundColor}
+              />
+              <span
+                aria-hidden="true"
+                className="size-5 rounded-sm border border-black/10"
+                style={{
+                  backgroundColor: isPresetColor
+                    ? "transparent"
+                    : options.foregroundColor,
+                }}
+              />
+              <span className="absolute bottom-0.5 right-0.5 flex size-4 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+                <Pencil aria-hidden="true" className="size-2.5" />
+              </span>
+            </label>
+          </div>
+          {!hasValidQrColor && !isThermal ? (
+            <p
+              className="text-xs leading-5 text-red-600 dark:text-red-400"
+              id="activation-qr-color-error"
+              role="alert"
+            >
+              {t("qrColorInvalid")}
+            </p>
+          ) : null}
         </div>
       </div>
 

@@ -5,10 +5,13 @@ import type {
   ActivationQrLabelRenderOptionsInput,
 } from '@repo/shared';
 import {
-  ACTIVATION_QR_LABEL_FOREGROUND_COLORS,
   ACTIVATION_QR_LABEL_STYLES,
   DEFAULT_ACTIVATION_QR_LABEL_RENDER_OPTIONS,
 } from '@repo/shared/constants';
+import {
+  isActivationQrForegroundColorValid,
+  normalizeActivationQrForegroundColor,
+} from '@repo/shared/utils';
 import { createHash } from 'node:crypto';
 
 export function resolveActivationQrLabelRenderOptions(
@@ -19,13 +22,17 @@ export function resolveActivationQrLabelRenderOptions(
     ...DEFAULT_ACTIVATION_QR_LABEL_RENDER_OPTIONS,
     ...input,
   };
+  const foregroundColor =
+    typeof options.foregroundColor === 'string'
+      ? normalizeActivationQrForegroundColor(options.foregroundColor)
+      : options.foregroundColor;
 
   if (
     typeof options.showActivationCode !== 'boolean' ||
     typeof options.showExpiryDate !== 'boolean' ||
     typeof options.showScanInstruction !== 'boolean' ||
     !ACTIVATION_QR_LABEL_STYLES.includes(options.qrStyle) ||
-    !ACTIVATION_QR_LABEL_FOREGROUND_COLORS.includes(options.foregroundColor) ||
+    !isActivationQrForegroundColorValid(foregroundColor) ||
     (options.qrSizeMm !== null &&
       (typeof options.qrSizeMm !== 'number' ||
         !Number.isFinite(options.qrSizeMm)))
@@ -37,8 +44,7 @@ export function resolveActivationQrLabelRenderOptions(
   }
 
   return {
-    foregroundColor:
-      printMode === 'THERMAL_ROLL' ? '#000000' : options.foregroundColor,
+    foregroundColor: printMode === 'THERMAL_ROLL' ? '#000000' : foregroundColor,
     qrSizeMm: options.qrSizeMm,
     qrStyle: options.qrStyle,
     showActivationCode: options.showActivationCode,

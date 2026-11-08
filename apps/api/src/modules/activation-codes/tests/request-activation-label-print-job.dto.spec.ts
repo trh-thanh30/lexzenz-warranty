@@ -7,7 +7,7 @@ describe('RequestActivationLabelPrintJobDto', () => {
   it('accepts and normalizes supported QR render options', async () => {
     const dto = plainToInstance(RequestActivationLabelPrintJobDto, {
       renderOptions: {
-        foregroundColor: '#b91c1c',
+        foregroundColor: '#0a3b5c',
         qrStyle: 'ROUNDED',
         showActivationCode: false,
         showExpiryDate: true,
@@ -17,7 +17,7 @@ describe('RequestActivationLabelPrintJobDto', () => {
     });
 
     await expect(validate(dto)).resolves.toHaveLength(0);
-    expect(dto.renderOptions?.foregroundColor).toBe('#B91C1C');
+    expect(dto.renderOptions?.foregroundColor).toBe('#0A3B5C');
     expect(dto.renderOptions?.qrSizeMm).toBe(12.5);
   });
 

@@ -487,6 +487,8 @@
     "qrColorCharcoal": "Xám đậm",
     "qrColorBlue": "Xanh dương",
     "qrColorRed": "Đỏ đậm",
+    "qrColorCustom": "Chọn màu QR tùy chỉnh",
+    "qrColorInvalid": "Màu QR quá sáng. Hãy chọn màu đậm hơn để bảo đảm khả năng quét.",
     "qrThermalColorNotice": "Máy in nhiệt luôn sử dụng QR màu đen để đảm bảo độ tương phản và khả năng quét.",
     "qrSizeTitle": "Kích thước QR",
     "qrSizeAuto": "Tự động",

@@ -87,6 +87,11 @@ test("QR settings expose style, safe colors, and optional label copy", () => {
   assert.match(qrSettingsSource, /value="CUSTOM"/);
   assert.match(qrSettingsSource, /qrSizeRange\.automatic/);
   assert.match(qrSettingsSource, /qrSizeMm/);
+  assert.match(qrSettingsSource, /type="color"/);
+  assert.match(qrSettingsSource, /<Pencil/);
+  assert.match(qrSettingsSource, /qrColorCustom/);
+  assert.match(qrSettingsSource, /isActivationQrForegroundColorValid/);
+  assert.match(dialogSource, /hasValidQrColor/);
 });
 
 test("both print forms can restore every field to its defaults", () => {
@@ -160,6 +165,8 @@ test("print layout controls are translated", () => {
       "qrStyleSquare",
       "qrStyleRounded",
       "qrColorTitle",
+      "qrColorCustom",
+      "qrColorInvalid",
       "qrThermalColorNotice",
       "qrContentTitle",
       "qrShowActivationCode",

@@ -38,6 +38,36 @@ describe('activation label render options', () => {
     });
   });
 
+  it('accepts safe custom HEX colors and normalizes them', () => {
+    expect(
+      resolveActivationQrLabelRenderOptions(
+        { foregroundColor: '#123456' },
+        'A4_SHEET',
+      ).foregroundColor,
+    ).toBe('#123456');
+    expect(
+      resolveActivationQrLabelRenderOptions(
+        { foregroundColor: '#0a3b5c' },
+        'A4_SHEET',
+      ).foregroundColor,
+    ).toBe('#0A3B5C');
+  });
+
+  it('rejects malformed or low-contrast custom colors', () => {
+    expect(() =>
+      resolveActivationQrLabelRenderOptions(
+        { foregroundColor: '#FFFFFF' },
+        'A4_SHEET',
+      ),
+    ).toThrow('Activation QR label render options are invalid');
+    expect(() =>
+      resolveActivationQrLabelRenderOptions(
+        { foregroundColor: '#GGGGGG' },
+        'A4_SHEET',
+      ),
+    ).toThrow('Activation QR label render options are invalid');
+  });
+
   it('falls back safely for a missing or malformed legacy snapshot', () => {
     expect(
       resolveStoredActivationQrLabelRenderOptions(null, 'A4_SHEET'),

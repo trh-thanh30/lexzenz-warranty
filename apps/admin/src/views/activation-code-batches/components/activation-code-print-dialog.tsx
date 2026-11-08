@@ -20,6 +20,7 @@ import {
   DEFAULT_ACTIVATION_QR_LABEL_RENDER_OPTIONS,
 } from "@repo/shared/constants";
 import {
+  isActivationQrForegroundColorValid,
   isActivationLabelSizeValid,
   isActivationQrSizeValid,
   resolveActivationLabelLayout,
@@ -151,6 +152,10 @@ export function ActivationCodePrintFormDialog({
         qrLabelSize,
         hasQrCopy,
       ));
+  const hasValidQrColor =
+    labelType !== "QR" ||
+    isActivationQrForegroundColorValid(effectiveRenderOptions.foregroundColor);
+  const hasValidQrSettings = hasValidQrSize && hasValidQrColor;
   const requestMutation = useMutation({
     mutationFn: () =>
       activationCodesService.requestPrintJob(
@@ -381,7 +386,7 @@ export function ActivationCodePrintFormDialog({
               className="mt-4 min-h-0 flex-1 overflow-y-auto pr-1 duration-200 data-[state=active]:animate-in data-[state=active]:fade-in-0 data-[state=active]:slide-in-from-bottom-1 motion-reduce:animate-none"
               value="preview"
             >
-              {layout && hasValidQrSize ? (
+              {layout && hasValidQrSettings ? (
                 <ActivationCodeLabelPreview
                   expiresAt={formatDate(batch.expiresAt, { locale })}
                   labelHeightMm={parsedLabelHeightMm}
@@ -395,7 +400,13 @@ export function ActivationCodePrintFormDialog({
                   className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300"
                   role="alert"
                 >
-                  {t(layout ? "qrSizeInvalid" : "printLayoutInvalid")}
+                  {t(
+                    !layout
+                      ? "printLayoutInvalid"
+                      : !hasValidQrColor
+                        ? "qrColorInvalid"
+                        : "qrSizeInvalid",
+                  )}
                 </p>
               )}
             </TabsContent>
@@ -424,7 +435,7 @@ export function ActivationCodePrintFormDialog({
                   requestMutation.isPending ||
                   !layout ||
                   !hasValidRange ||
-                  !hasValidQrSize
+                  !hasValidQrSettings
                 }
                 type="submit"
               >

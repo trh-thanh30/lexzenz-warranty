@@ -5,6 +5,7 @@ import {
   IsNumber,
   IsOptional,
   Min,
+  ValidateBy,
   ValidateNested,
 } from 'class-validator';
 import type {
@@ -12,17 +13,25 @@ import type {
   ActivationQrLabelRenderOptionsInput,
   ActivationQrLabelStyle,
 } from '@repo/shared';
-import {
-  ACTIVATION_QR_LABEL_FOREGROUND_COLORS,
-  ACTIVATION_QR_LABEL_STYLES,
-} from '@repo/shared/constants';
+import { ACTIVATION_QR_LABEL_STYLES } from '@repo/shared/constants';
+import { isActivationQrForegroundColorValid } from '@repo/shared/utils';
+
+const IsSafeActivationQrColor = () =>
+  ValidateBy({
+    name: 'isSafeActivationQrColor',
+    validator: {
+      defaultMessage: () =>
+        'foregroundColor must be a six-digit HEX color with sufficient contrast',
+      validate: (value: unknown) => isActivationQrForegroundColorValid(value),
+    },
+  });
 
 class ActivationQrLabelRenderOptionsDto implements ActivationQrLabelRenderOptionsInput {
   @IsOptional()
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.toUpperCase() : value,
   )
-  @IsIn(ACTIVATION_QR_LABEL_FOREGROUND_COLORS)
+  @IsSafeActivationQrColor()
   foregroundColor?: ActivationQrLabelForegroundColor;
 
   @IsOptional()

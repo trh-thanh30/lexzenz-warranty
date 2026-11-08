@@ -487,6 +487,8 @@
     "qrColorCharcoal": "Charcoal",
     "qrColorBlue": "Blue",
     "qrColorRed": "Dark red",
+    "qrColorCustom": "Choose a custom QR color",
+    "qrColorInvalid": "The QR color is too light. Choose a darker color to keep it scannable.",
     "qrThermalColorNotice": "Thermal printing always uses a black QR code for reliable contrast and scanning.",
     "qrSizeTitle": "QR size",
     "qrSizeAuto": "Automatic",
