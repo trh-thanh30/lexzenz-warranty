@@ -33,6 +33,7 @@ import {
   MoreHorizontal,
   Pencil,
   Printer,
+  QrCode,
   ShieldOff,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -40,6 +41,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ACTIVATION_CODE_BATCH_STATUSES } from "../activation-code-batches.constants";
 import { ActivationCodePrintDialog } from "./activation-code-print-dialog";
+import { ActivationCodeQrPrintDialog } from "./activation-code-qr-print-dialog";
 import { ActivationCodeBatchRevokeDialog } from "./activation-code-batch-revoke-dialog";
 import { ActivationCodeExpiryExtensionDialog } from "./activation-code-expiry-extension-dialog";
 
@@ -341,6 +343,7 @@ function ActivationCodeBatchActionsMenu({
 }) {
   const t = useTranslations("ActivationCodeBatches");
   const [printOpen, setPrintOpen] = useState(false);
+  const [qrPrintOpen, setQrPrintOpen] = useState(false);
   const [revokeOpen, setRevokeOpen] = useState(false);
   const [renameOpen, setRenameOpen] = useState(false);
   const [extendOpen, setExtendOpen] = useState(false);
@@ -380,10 +383,16 @@ function ActivationCodeBatchActionsMenu({
             </Link>
           </DropdownMenuItem>
           {canPrint ? (
-            <DropdownMenuItem onSelect={() => setPrintOpen(true)}>
-              <Printer className="mr-2 size-4" />
-              {t("printAction")}
-            </DropdownMenuItem>
+            <>
+              <DropdownMenuItem onSelect={() => setPrintOpen(true)}>
+                <Printer className="mr-2 size-4" />
+                {t("printAction")}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setQrPrintOpen(true)}>
+                <QrCode className="mr-2 size-4" />
+                {t("qrPrintAction")}
+              </DropdownMenuItem>
+            </>
           ) : null}
           {canExtendBatch ? (
             <DropdownMenuItem onSelect={() => setExtendOpen(true)}>
@@ -403,12 +412,20 @@ function ActivationCodeBatchActionsMenu({
         </DropdownMenuContent>
       </DropdownMenu>
       {canPrint ? (
-        <ActivationCodePrintDialog
-          batch={batch}
-          onJobRequested={onJobRequested}
-          onOpenChange={setPrintOpen}
-          open={printOpen}
-        />
+        <>
+          <ActivationCodePrintDialog
+            batch={batch}
+            onJobRequested={onJobRequested}
+            onOpenChange={setPrintOpen}
+            open={printOpen}
+          />
+          <ActivationCodeQrPrintDialog
+            batch={batch}
+            onJobRequested={onJobRequested}
+            onOpenChange={setQrPrintOpen}
+            open={qrPrintOpen}
+          />
+        </>
       ) : null}
       <ActivationCodeBatchRevokeDialog
         batch={batch}

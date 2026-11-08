@@ -10,6 +10,7 @@ import {
 } from '@/modules/activation-codes/dto/list-activation-code-batches.dto';
 import { ListAvailableActivationCodesDto } from '@/modules/activation-codes/dto/list-available-activation-codes.dto';
 import { PrintableActivationLabelsQueryDto } from '@/modules/activation-codes/dto/printable-activation-labels-query.dto';
+import { RequestActivationLabelPrintJobDto } from '@/modules/activation-codes/dto/request-activation-label-print-job.dto';
 import { CreateActivationCodeBatchUseCase } from '@/modules/activation-codes/use-cases/create-activation-code-batch.use-case';
 import { DownloadActivationLabelPrintJobUseCase } from '@/modules/activation-codes/use-cases/download-activation-label-print-job.use-case';
 import { ExportActivationCodeReportUseCase } from '@/modules/activation-codes/use-cases/export-activation-code-report.use-case';
@@ -215,6 +216,7 @@ export class ActivationCodesController {
   requestPrintJob(
     @Param('id') id: string,
     @Query() query: PrintableActivationLabelsQueryDto,
+    @Body() body: RequestActivationLabelPrintJobDto | undefined,
     @User() user: RequestUser,
   ) {
     if (!user?.id) throw new BadRequestError('Authenticated user is required');
@@ -223,6 +225,9 @@ export class ActivationCodesController {
       from: query.from,
       labelHeightMm: query.labelHeightMm,
       labelWidthMm: query.labelWidthMm,
+      labelType: query.labelType,
+      printMode: query.printMode,
+      renderOptions: body?.renderOptions,
       requestedById: user.id,
       to: query.to,
     });

@@ -44,7 +44,7 @@ export function WarrantyActionCards() {
           <h2 className="text-2xl sm:text-4xl lg:text-5xl font-condensed font-semibold uppercase tracking-wider text-deep-black">
             {t("title")}
           </h2>
-          <p className="text-base sm:text-lg text-stone-gray font-normal max-w-2xl mx-auto">
+          <p className="mx-auto max-w-2xl text-base font-medium text-stone-gray sm:text-lg">
             {t("description")}
           </p>
           <div className="mt-4 mx-auto h-0.75 w-20 bg-premium-red" />

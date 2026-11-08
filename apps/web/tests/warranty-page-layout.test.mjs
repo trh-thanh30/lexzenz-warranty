@@ -57,3 +57,30 @@ test("warranty form pages compose the shared page shell and primitives", async (
   assert.match(heading, /text-center/);
   assert.match(formCard, /rounded-md border border-border-gray/);
 });
+
+test("warranty pages use medium as the default text weight", async () => {
+  const [hub, shell] = await Promise.all([
+    readFile(path.join(warrantyRoot, "warranty-hub.view.tsx"), "utf8"),
+    readFile(
+      path.join(warrantyRoot, "components", "warranty-service-page-shell.tsx"),
+      "utf8",
+    ),
+  ]);
+  const warrantySources = await Promise.all(
+    [
+      "warranty-hub.view.tsx",
+      "activate.view.tsx",
+      "lookup.view.tsx",
+      "request.view.tsx",
+      "track.view.tsx",
+      "components/warranty-action-cards.tsx",
+    ].map((filename) => readFile(path.join(warrantyRoot, filename), "utf8")),
+  );
+
+  assert.match(hub, /<main className="[^"]*font-medium[^"]*"/);
+  assert.match(shell, /min-h-screen bg-white font-medium text-deep-black/);
+
+  for (const source of warrantySources) {
+    assert.doesNotMatch(source, /font-normal/);
+  }
+});

@@ -15,22 +15,46 @@ test("requesting a print job sends the selected label range", async () => {
 
   const result = await createActivationCodesService(
     http as unknown as ActivationCodesHttpClient,
-  ).requestPrintJob("batch-id", {
-    from: 1,
-    labelHeightMm: 20,
-    labelWidthMm: 40,
-    to: 50,
-  });
+  ).requestPrintJob(
+    "batch-id",
+    {
+      from: 1,
+      labelHeightMm: 20,
+      labelType: "QR",
+      labelWidthMm: 40,
+      printMode: "THERMAL_ROLL",
+      to: 50,
+    },
+    {
+      renderOptions: {
+        foregroundColor: "#000000",
+        qrStyle: "ROUNDED",
+        showActivationCode: false,
+        showExpiryDate: true,
+        showScanInstruction: false,
+      },
+    },
+  );
 
   assert.deepEqual(calls, [
     {
       url: "/activation-code-batches/batch-id/print-jobs",
-      body: undefined,
+      body: {
+        renderOptions: {
+          foregroundColor: "#000000",
+          qrStyle: "ROUNDED",
+          showActivationCode: false,
+          showExpiryDate: true,
+          showScanInstruction: false,
+        },
+      },
       config: {
         params: {
           from: 1,
           labelHeightMm: 20,
+          labelType: "QR",
           labelWidthMm: 40,
+          printMode: "THERMAL_ROLL",
           to: 50,
         },
       },

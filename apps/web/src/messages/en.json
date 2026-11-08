@@ -1396,7 +1396,7 @@
     "backToWarranty": "Back to warranty",
     "hub": {
       "title": "Electronic warranty service center",
-      "description": "FUJITEK's official electronic warranty system supports nationwide lookup, activation, and service requests."
+      "description": "The official Fujitek & Lexzenz electronic warranty system supports nationwide lookup, activation, and service requests."
     },
     "actions": {
       "title": "How can we help?",
@@ -1429,7 +1429,7 @@
         "dealers": {
           "badge": "Nationwide",
           "title": "Warranty centers & Dealers",
-          "description": "Find the nearest authorized FUJITEK service center.",
+          "description": "Find the nearest authorized Fujitek & Lexzenz service center.",
           "action": "Find a center"
         },
         "policy": {
@@ -1443,7 +1443,7 @@
     "activate": {
       "form": {
         "title": "Submit a warranty activation request",
-        "description": "Enter the activation code from the label and the vehicle owner's details for FUJITEK to review and approve before issuing the warranty.",
+        "description": "Enter the activation code from the label and the vehicle owner's details for Fujitek & Lexzenz to review and approve before issuing the warranty.",
         "sectionTitle": "Warranty activation information",
         "sectionDescription": "Complete all required information so verification and activation can be processed accurately."
       },
@@ -1459,23 +1459,23 @@
           "two": {
             "badge": "Step 02",
             "title": "Submit request",
-            "description": "Review the information and send the request to FUJITEK."
+            "description": "Review the information and send the request to Fujitek & Lexzenz."
           },
           "three": {
             "badge": "Step 03",
             "title": "Wait for verification",
-            "description": "FUJITEK verifies, approves, and activates your warranty."
+            "description": "Fujitek & Lexzenz verifies, approves, and activates your warranty."
           }
         }
       },
       "eyebrow": "Warranty activation request",
       "title": "Request electronic warranty activation",
-      "description": "Enter the activation code from the label so FUJITEK can identify the product, review it, and approve the warranty.",
+      "description": "Enter the activation code from the label so Fujitek & Lexzenz can identify the product, review it, and approve the warranty.",
       "submit": "Submit activation request",
       "submitting": "Submitting request...",
       "success": {
         "title": "Request submitted successfully",
-        "description": "Your request has been received, but the warranty is not active yet. FUJITEK will review and approve it before issuing the warranty.",
+        "description": "Your request has been received, but the warranty is not active yet. Fujitek & Lexzenz will review and approve it before issuing the warranty.",
         "requestCodeLabel": "Activation request code (WAR-*)",
         "requestCodeHint": "Keep this code for reference if you need support.",
         "statusLabel": "Status",
@@ -1489,8 +1489,8 @@
         "emailDescription": "Once the request is approved, the warranty certificate will be sent to the email address you provided.",
         "timelineTitle": "Processing timeline",
         "submittedStep": "Request submitted",
-        "reviewStep": "FUJITEK reviews the request",
-        "reviewDescription": "Waiting for the FUJITEK team to receive and review the request.",
+        "reviewStep": "Fujitek & Lexzenz reviews the request",
+        "reviewDescription": "Waiting for the Fujitek & Lexzenz team to receive and review the request.",
         "activationStep": "Warranty activation",
         "activationDescription": "The warranty becomes active only after the request is approved.",
         "track": "Track request",
@@ -1516,7 +1516,8 @@
         "activationCode": {
           "label": "Activation code (SP-*) *",
           "placeholder": "E.g. SP-ABCDEF123456",
-          "description": "Enter the code beginning with SP- printed on the product label."
+          "description": "Enter the code beginning with SP- printed on the product label.",
+          "qrPrefilled": "The activation code was filled from the QR label. You can still edit it if needed."
         },
         "installedAt": {
           "label": "Installation date (Warranty start date) *",
@@ -1580,10 +1581,10 @@
       }
     },
     "lookup": {
-      "eyebrow": "FUJITEK electronic warranty",
+      "eyebrow": "Fujitek & Lexzenz electronic warranty",
       "title": "Check electronic warranty coverage",
       "description": "Enter the warranty code beginning with WM- to verify the product and official coverage period.",
-      "heroImageAlt": "FUJITEK electronic warranty lookup",
+      "heroImageAlt": "Fujitek & Lexzenz electronic warranty lookup",
       "registration": {
         "title": "Find your warranty code",
         "description": "Your lookup code may be provided through one of these channels",
@@ -1659,9 +1660,9 @@
       "description": "Get help with peeling, bubbles, discoloration, or installation-related issues.",
       "form": {
         "title": "Submit a warranty request",
-        "description": "Enter your details so FUJITEK can receive and process your request.",
+        "description": "Enter your details so Fujitek & Lexzenz can receive and process your request.",
         "sectionTitle": "Warranty request information",
-        "sectionDescription": "Complete all required information so FUJITEK can review and support your case accurately."
+        "sectionDescription": "Complete all required information so Fujitek & Lexzenz can review and support your case accurately."
       },
       "guide": {
         "title": "Warranty request process",
@@ -1675,7 +1676,7 @@
           "two": {
             "badge": "Step 02",
             "title": "Submit request",
-            "description": "Review your information and send the request to FUJITEK."
+            "description": "Review your information and send the request to Fujitek & Lexzenz."
           },
           "three": {
             "badge": "Step 03",
@@ -1694,7 +1695,7 @@
       "submitting": "Submitting request...",
       "success": {
         "title": "Request received",
-        "description": "Your request is awaiting FUJITEK review and processing. Keep the warranty/issue request code for tracking or future support.",
+        "description": "Your request is awaiting Fujitek & Lexzenz review and processing. Keep the warranty/issue request code for tracking or future support.",
         "claimCodeLabel": "Warranty/issue request code (CLM-*)",
         "issueLabel": "Support issue",
         "submittedAtLabel": "Submitted at",
@@ -1784,7 +1785,7 @@
           "one": {
             "badge": "Step 01",
             "title": "Received",
-            "description": "FUJITEK has recorded your warranty request."
+            "description": "Fujitek & Lexzenz has recorded your warranty request."
           },
           "two": {
             "badge": "Step 02",
@@ -1839,9 +1840,9 @@
           "CANCELLED": "Cancelled"
         },
         "descriptions": {
-          "PENDING": "FUJITEK has received and is reviewing this request. The warranty is not active at this stage.",
+          "PENDING": "Fujitek & Lexzenz has received and is reviewing this request. The warranty is not active at this stage.",
           "APPROVED": "The request has been approved and warranty activation is being completed.",
-          "REJECTED": "The request was not approved. Contact FUJITEK with the activation request code for assistance.",
+          "REJECTED": "The request was not approved. Contact Fujitek & Lexzenz with the activation request code for assistance.",
           "ACTIVATED": "The request is complete and the electronic warranty has been activated.",
           "CANCELLED": "This request has been cancelled and will not be processed further."
         }

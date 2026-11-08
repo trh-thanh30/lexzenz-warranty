@@ -2,6 +2,7 @@ import {
   activationCodeConfig,
   bullConfig,
   bullConfigFactory,
+  clientConfig,
   databaseConfig,
   emailConfig,
   jobsConfig,
@@ -18,6 +19,7 @@ import { ActivationCodeBatchesRepository } from '@/modules/activation-codes/repo
 import { ActivationCodePrintJobsRepository } from '@/modules/activation-codes/repository/activation-code-print-jobs.repository';
 import { ActivationCodeCryptoService } from '@/modules/activation-codes/services/activation-code-crypto.service';
 import { ActivationLabelTemplateService } from '@/modules/activation-codes/services/activation-label-template.service';
+import { ActivationLabelQrService } from '@/modules/activation-codes/services/activation-label-qr.service';
 import { CreatePrintableActivationLabelsUseCase } from '@/modules/activation-codes/use-cases/create-printable-activation-labels.use-case';
 import { WarrantyCertificatesModule } from '@/modules/warranty-certificates/modules/warranty-certificates.module';
 import { BullModule } from '@nestjs/bullmq';
@@ -37,6 +39,7 @@ import { ActivationLabelPrintProcessor } from '@/workers/activation-label-print/
       load: [
         activationCodeConfig,
         bullConfig,
+        clientConfig,
         databaseConfig,
         emailConfig,
         jobsConfig,
@@ -48,6 +51,7 @@ import { ActivationLabelPrintProcessor } from '@/workers/activation-label-print/
       ],
     }),
     ConfigModule.forFeature(activationCodeConfig),
+    ConfigModule.forFeature(clientConfig),
     ScheduleModule.forRoot(),
     PrismaModule,
     AssetsModule,
@@ -64,6 +68,7 @@ import { ActivationLabelPrintProcessor } from '@/workers/activation-label-print/
     ActivationCodePrintJobsRepository,
     ActivationCodeCryptoService,
     ActivationLabelTemplateService,
+    ActivationLabelQrService,
     CreatePrintableActivationLabelsUseCase,
     ActivationLabelPrintProcessor,
   ],

@@ -2,13 +2,16 @@ import {
   ACTIVATION_LABEL_PRINT_QUEUE,
   ActivationLabelPrintJobData,
 } from '@/modules/activation-codes/activation-code-jobs.types';
+import { activationCodeConfig } from '@/config';
 import { ActivationCodePrintJobsRepository } from '@/modules/activation-codes/repository/activation-code-print-jobs.repository';
+import { resolveStoredActivationQrLabelRenderOptions } from '@/modules/activation-codes/utils/activation-label-render-options.util';
 import { getActivationCodePrintConcurrency } from '@/config/activation-code.config';
 import { CreatePrintableActivationLabelsUseCase } from '@/modules/activation-codes/use-cases/create-printable-activation-labels.use-case';
 import { UploadAssetService } from '@/modules/assets/services/upload-asset.service';
 import { ASSET_ACCESS_TYPE } from '@/modules/assets/types/assets.types';
 import { Processor, WorkerHost } from '@nestjs/bullmq';
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import type { ConfigType } from '@nestjs/config';
 import { Job } from 'bullmq';
 import { Readable } from 'node:stream';
 
@@ -23,6 +26,8 @@ export class ActivationLabelPrintProcessor extends WorkerHost {
     private readonly jobs: ActivationCodePrintJobsRepository,
     private readonly renderer: CreatePrintableActivationLabelsUseCase,
     private readonly assets: UploadAssetService,
+    @Inject(activationCodeConfig.KEY)
+    private readonly config: ConfigType<typeof activationCodeConfig>,
   ) {
     super();
   }
@@ -33,10 +38,21 @@ export class ActivationLabelPrintProcessor extends WorkerHost {
 
     await this.jobs.markProcessing(printJob.id, job.attemptsMade + 1);
     try {
+      if (printJob.template_version !== this.config.printTemplateVersion) {
+        throw new Error(
+          `Activation label template version mismatch: job v${printJob.template_version}, worker v${this.config.printTemplateVersion}`,
+        );
+      }
       const result = await this.renderer.execute(printJob.batch_id, {
         from: printJob.from_index,
         labelHeightMm: printJob.label_height_mm,
         labelWidthMm: printJob.label_width_mm,
+        labelType: printJob.label_type,
+        printMode: printJob.print_mode,
+        renderOptions: resolveStoredActivationQrLabelRenderOptions(
+          printJob.render_options,
+          printJob.print_mode,
+        ),
         onProgress: async (progressPercent) => {
           await Promise.all([
             job.updateProgress(progressPercent),

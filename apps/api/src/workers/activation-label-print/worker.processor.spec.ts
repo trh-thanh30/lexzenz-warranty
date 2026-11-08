@@ -1,6 +1,8 @@
 import { ActivationLabelPrintProcessor } from '@/workers/activation-label-print/worker.processor';
 
 describe('ActivationLabelPrintProcessor', () => {
+  const config = { printTemplateVersion: 2 };
+
   it('renders, uploads and marks a print job completed', async () => {
     const jobs = {
       findById: jest.fn().mockResolvedValue({
@@ -8,7 +10,17 @@ describe('ActivationLabelPrintProcessor', () => {
         batch_id: 'batch-id',
         from_index: 1,
         label_height_mm: 20,
+        label_type: 'QR',
         label_width_mm: 40,
+        print_mode: 'THERMAL_ROLL',
+        render_options: {
+          foregroundColor: '#B91C1C',
+          qrStyle: 'ROUNDED',
+          showActivationCode: false,
+          showExpiryDate: true,
+          showScanInstruction: false,
+        },
+        template_version: 2,
         to_index: 50,
       }),
       markCompleted: jest.fn().mockResolvedValue(undefined),
@@ -38,6 +50,7 @@ describe('ActivationLabelPrintProcessor', () => {
       jobs as never,
       renderer as never,
       assets as never,
+      config as never,
     );
 
     await processor.process({
@@ -52,7 +65,17 @@ describe('ActivationLabelPrintProcessor', () => {
       expect.objectContaining({
         from: 1,
         labelHeightMm: 20,
+        labelType: 'QR',
         labelWidthMm: 40,
+        printMode: 'THERMAL_ROLL',
+        renderOptions: {
+          foregroundColor: '#000000',
+          qrSizeMm: null,
+          qrStyle: 'ROUNDED',
+          showActivationCode: false,
+          showExpiryDate: true,
+          showScanInstruction: false,
+        },
         to: 50,
       }),
     );
@@ -79,7 +102,10 @@ describe('ActivationLabelPrintProcessor', () => {
         batch_id: 'batch-id',
         from_index: 1,
         label_height_mm: 16.9,
+        label_type: 'TEXT',
         label_width_mm: 45.7,
+        print_mode: 'A4_SHEET',
+        template_version: 2,
         to_index: 1,
       }),
       markFailed: jest.fn().mockResolvedValue(undefined),
@@ -91,6 +117,7 @@ describe('ActivationLabelPrintProcessor', () => {
       jobs as never,
       renderer as never,
       {} as never,
+      config as never,
     );
 
     await expect(
@@ -105,6 +132,48 @@ describe('ActivationLabelPrintProcessor', () => {
     expect(jobs.markFailed).toHaveBeenCalledWith(
       'print-job-id',
       'Chromium unavailable',
+      3,
+    );
+  });
+
+  it('does not render a queued job created for a different template version', async () => {
+    const jobs = {
+      findById: jest.fn().mockResolvedValue({
+        id: 'legacy-print-job-id',
+        batch_id: 'batch-id',
+        from_index: 1,
+        label_height_mm: 16.9,
+        label_type: 'TEXT',
+        label_width_mm: 45.7,
+        print_mode: 'A4_SHEET',
+        template_version: 1,
+        to_index: 1,
+      }),
+      markFailed: jest.fn().mockResolvedValue(undefined),
+      markProcessing: jest.fn().mockResolvedValue(undefined),
+    };
+    const renderer = { execute: jest.fn() };
+    const processor = new ActivationLabelPrintProcessor(
+      jobs as never,
+      renderer as never,
+      {} as never,
+      config as never,
+    );
+
+    await expect(
+      processor.process({
+        attemptsMade: 2,
+        data: { printJobId: 'legacy-print-job-id' },
+        opts: { attempts: 3 },
+      } as never),
+    ).rejects.toThrow(
+      'Activation label template version mismatch: job v1, worker v2',
+    );
+
+    expect(renderer.execute).not.toHaveBeenCalled();
+    expect(jobs.markFailed).toHaveBeenCalledWith(
+      'legacy-print-job-id',
+      'Activation label template version mismatch: job v1, worker v2',
       3,
     );
   });

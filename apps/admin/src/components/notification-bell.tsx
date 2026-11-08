@@ -176,7 +176,7 @@ export function NotificationBell() {
                   />
                   <span className="min-w-0 flex-1">
                     <span className="flex min-w-0 flex-col items-start gap-1">
-                      <span className="line-clamp-2 min-w-0 text-sm font-medium sm:truncate">
+                      <span className="line-clamp-2 min-w-0 text-sm font-medium ">
                         {presentation.title}
                       </span>
                       <Badge

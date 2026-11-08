@@ -10,3 +10,6 @@ export * from "./media.ts";
 export * from "./object.ts";
 export * from "./phone.ts";
 export * from "./activation-label-layout.ts";
+export * from "./activation-label-text-fit.ts";
+export * from "./activation-qr-color.ts";
+export * from "./activation-code.ts";

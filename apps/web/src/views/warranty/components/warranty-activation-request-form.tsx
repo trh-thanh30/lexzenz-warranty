@@ -46,7 +46,10 @@ import {
   createWarrantyActivationFormSchema,
   type WarrantyActivationFormValues,
 } from "../warranty-activation-form.schema";
-import { toWarrantyActivationRequestBody } from "../warranty-activation.utils";
+import {
+  getActivationCodeFromQrFragment,
+  toWarrantyActivationRequestBody,
+} from "../warranty-activation.utils";
 
 type WarrantyActivationRequestFormProps = {
   errorKind: WarrantyActivationErrorKind | null;
@@ -101,10 +104,40 @@ export function WarrantyActivationRequestForm({
   });
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const [wasActivationCodePrefilled, setWasActivationCodePrefilled] =
+    useState(false);
   const provinceCode = form.watch("provinceCode");
   const provinceCodeNumber = provinceCode ? Number(provinceCode) : null;
   const provincesQuery = useVietnamProvinces();
   const wardsQuery = useVietnamWards(provinceCodeNumber);
+
+  useEffect(() => {
+    const prefillActivationCode = () => {
+      const activationCode = getActivationCodeFromQrFragment(
+        window.location.hash,
+      );
+      if (!activationCode) return;
+
+      form.setValue("activationCode", activationCode, {
+        shouldDirty: false,
+        shouldTouch: false,
+        shouldValidate: true,
+      });
+      setWasActivationCodePrefilled(true);
+
+      const currentUrl = new URL(window.location.href);
+      window.history.replaceState(
+        window.history.state,
+        "",
+        `${currentUrl.pathname}${currentUrl.search}`,
+      );
+    };
+
+    prefillActivationCode();
+    window.addEventListener("hashchange", prefillActivationCode);
+    return () =>
+      window.removeEventListener("hashchange", prefillActivationCode);
+  }, [form]);
 
   useEffect(() => {
     const subscription = form.watch((_values, { name }) => {
@@ -293,10 +326,23 @@ export function WarrantyActivationRequestForm({
                     maxLength={120}
                     placeholder={t("fields.activationCode.placeholder")}
                     {...field}
+                    onChange={(event) => {
+                      setWasActivationCodePrefilled(false);
+                      field.onChange(event);
+                    }}
                   />
                 </FormControl>
-                <FormDescription className="text-xs leading-5 font-medium">
-                  {t("fields.activationCode.description")}
+                <FormDescription
+                  aria-live="polite"
+                  className={`text-xs leading-5 font-medium ${
+                    wasActivationCodePrefilled ? "text-success-text" : ""
+                  }`}
+                >
+                  {t(
+                    wasActivationCodePrefilled
+                      ? "fields.activationCode.qrPrefilled"
+                      : "fields.activationCode.description",
+                  )}
                 </FormDescription>
                 <FormMessage />
               </FormItem>

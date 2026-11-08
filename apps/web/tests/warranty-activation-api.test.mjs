@@ -128,6 +128,43 @@ test("warranty activation form maps selected location names into the API body", 
   );
 });
 
+test("warranty activation reads and normalizes a valid activation code from a QR fragment", async () => {
+  const { getActivationCodeFromQrFragment } = await importRequired(
+    "../src/views/warranty/warranty-activation.utils.ts",
+  );
+
+  assert.equal(
+    getActivationCodeFromQrFragment("#code=%20sp-abcdef123456%20"),
+    "SP-ABCDEF123456",
+  );
+  assert.equal(
+    getActivationCodeFromQrFragment("code=SP-ABC123&source=label"),
+    "SP-ABC123",
+  );
+  assert.equal(getActivationCodeFromQrFragment("#code=invalid%20code"), null);
+  assert.equal(getActivationCodeFromQrFragment("#source=label"), null);
+});
+
+test("warranty activation pre-fills the QR code once without submitting the form", async () => {
+  const source = await readFile(
+    new URL(
+      "../src/views/warranty/components/warranty-activation-request-form.tsx",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+
+  assert.match(source, /getActivationCodeFromQrFragment/);
+  assert.match(source, /window\.location\.hash/);
+  assert.match(source, /form\.setValue\(\s*"activationCode"/);
+  assert.match(source, /window\.history\.replaceState/);
+  assert.match(source, /fields\.activationCode\.qrPrefilled/);
+  assert.doesNotMatch(
+    source,
+    /getActivationCodeFromQrFragment[\s\S]{0,600}onSubmit\(/,
+  );
+});
+
 test("warranty activation form only asks for an SP activation code", async () => {
   const [formSource, viSource, enSource] = await Promise.all([
     readFile(
@@ -151,6 +188,7 @@ test("warranty activation form only asks for an SP activation code", async () =>
 
     assert.equal(typeof field.label, "string");
     assert.equal(typeof field.placeholder, "string");
+    assert.equal(typeof field.qrPrefilled, "string");
     assert.match(field.placeholder, /SP-/);
     assert.match(field.description, /SP-/);
     assert.doesNotMatch(field.description, /WM-|FJ-|E-Warranty/i);

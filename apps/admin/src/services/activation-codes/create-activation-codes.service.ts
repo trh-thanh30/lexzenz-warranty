@@ -10,6 +10,7 @@ import type {
   ReplaceProductActivationCodeAssignmentBody,
   ReplaceProductActivationCodeAssignmentResult,
   UnassignActivationCodesFromProductBody,
+  RequestActivationCodePrintJobBody,
   RequestActivationCodePrintJobQuery,
   RevokeActivationCodeBatchRequest,
 } from "@repo/shared";
@@ -35,11 +36,12 @@ export function createActivationCodesService(http: ActivationCodesHttpClient) {
     async requestPrintJob(
       batchId: string,
       query: RequestActivationCodePrintJobQuery = {},
+      body?: RequestActivationCodePrintJobBody,
     ): Promise<ActivationCodePrintJob> {
       return unwrap(
         await http.post<ActivationCodePrintJob>(
           `/activation-code-batches/${batchId}/print-jobs`,
-          undefined,
+          body,
           { params: query },
         ),
       );

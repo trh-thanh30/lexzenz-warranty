@@ -76,6 +76,30 @@ test("preserves admin-authored notification copy", () => {
   );
 });
 
+test("formats an unknown notification type without calling a missing translation", () => {
+  const strictTranslate = Object.assign(
+    (key: string) => {
+      throw new Error(`Missing translation: ${key}`);
+    },
+    { has: () => false },
+  );
+
+  assert.deepEqual(
+    getNotificationPresentation(
+      buildNotification({
+        source: "ADMIN",
+        type: "SERVICE_CENTER_ASSIGNMENT_UPDATED",
+      }),
+      strictTranslate,
+    ),
+    {
+      title: "Stored fallback title",
+      content: "Stored fallback content",
+      typeLabel: "Service Center Assignment Updated",
+    },
+  );
+});
+
 test("falls back to stored copy when system metadata is incomplete", () => {
   assert.deepEqual(
     getNotificationPresentation(

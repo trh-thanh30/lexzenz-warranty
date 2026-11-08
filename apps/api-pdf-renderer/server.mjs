@@ -143,6 +143,10 @@ export function createPdfRenderer({
         page.evaluate(async () => document.fonts.ready),
         lifecycle.signal,
       );
+      await waitForLifecycle(
+        page.evaluate(fitOverflowingText),
+        lifecycle.signal,
+      );
       const pdf = await waitForLifecycle(
         page.pdf({
           preferCSSPageSize: true,
@@ -158,6 +162,30 @@ export function createPdfRenderer({
       await closePage();
     }
   };
+}
+
+export function fitOverflowingText(root = document) {
+  const view = root.defaultView;
+  if (!view) return;
+
+  for (const matchedElement of root.querySelectorAll("[data-fit-text]")) {
+    const element = /** @type {HTMLElement} */ (matchedElement);
+    if (element.scrollWidth <= element.clientWidth) continue;
+
+    const computedFontSize = Number.parseFloat(
+      view.getComputedStyle(element).fontSize,
+    );
+    const minimumFontSize = Number.parseFloat(
+      element.dataset.minFontSize ?? "4",
+    );
+    if (!Number.isFinite(computedFontSize) || computedFontSize <= 0) continue;
+
+    const fittedFontSize = Math.max(
+      Number.isFinite(minimumFontSize) ? minimumFontSize : 4,
+      computedFontSize * (element.clientWidth / element.scrollWidth) * 0.98,
+    );
+    element.style.fontSize = `${fittedFontSize}px`;
+  }
 }
 
 const renderPdf = createPdfRenderer();

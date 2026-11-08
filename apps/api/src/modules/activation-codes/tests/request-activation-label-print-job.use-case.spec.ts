@@ -64,7 +64,7 @@ describe('RequestActivationLabelPrintJobUseCase', () => {
     ).resolves.toBe(existing);
 
     expect(jobs.findByIdempotencyKey).toHaveBeenCalledWith(
-      'activation-labels-v2-batch-id-1-50-45.7x16.9',
+      'activation-labels-v2-TEXT-A4_SHEET-batch-id-1-50-45.7x16.9',
     );
     expect(queue.enqueue).not.toHaveBeenCalled();
   });
@@ -90,11 +90,14 @@ describe('RequestActivationLabelPrintJobUseCase', () => {
     ).resolves.toMatchObject({ id: 'new-print-job-id', status: 'QUEUED' });
 
     expect(jobs.findByIdempotencyKey).toHaveBeenCalledWith(
-      'activation-labels-v2-batch-id-1-50-45.7x16.9',
+      'activation-labels-v2-TEXT-A4_SHEET-batch-id-1-50-45.7x16.9',
     );
     expect(jobs.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        idempotencyKey: 'activation-labels-v2-batch-id-1-50-45.7x16.9',
+        idempotencyKey:
+          'activation-labels-v2-TEXT-A4_SHEET-batch-id-1-50-45.7x16.9',
+        labelType: 'TEXT',
+        printMode: 'A4_SHEET',
       }),
     );
     expect(queue.enqueue).toHaveBeenCalledWith('new-print-job-id');
@@ -121,11 +124,15 @@ describe('RequestActivationLabelPrintJobUseCase', () => {
     });
 
     expect(jobs.findByIdempotencyKey).toHaveBeenCalledWith(
-      'activation-labels-v3-batch-id-1-50-45.7x16.9',
+      'activation-labels-v3-TEXT-A4_SHEET-batch-id-1-50-45.7x16.9',
     );
     expect(jobs.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        idempotencyKey: 'activation-labels-v3-batch-id-1-50-45.7x16.9',
+        idempotencyKey:
+          'activation-labels-v3-TEXT-A4_SHEET-batch-id-1-50-45.7x16.9',
+        labelType: 'TEXT',
+        printMode: 'A4_SHEET',
+        templateVersion: 3,
       }),
     );
   });
@@ -160,17 +167,210 @@ describe('RequestActivationLabelPrintJobUseCase', () => {
     });
 
     expect(jobs.findByIdempotencyKey).toHaveBeenCalledWith(
-      'activation-labels-v2-batch-id-1-50-40x20',
+      'activation-labels-v2-TEXT-A4_SHEET-batch-id-1-50-40x20',
     );
     expect(jobs.create).toHaveBeenCalledWith({
       batchId: 'batch-id',
       from: 1,
-      idempotencyKey: 'activation-labels-v2-batch-id-1-50-40x20',
+      idempotencyKey: 'activation-labels-v2-TEXT-A4_SHEET-batch-id-1-50-40x20',
       labelHeightMm: 20,
       labelWidthMm: 40,
+      labelType: 'TEXT',
+      printMode: 'A4_SHEET',
+      renderOptions: {
+        foregroundColor: '#000000',
+        qrSizeMm: null,
+        qrStyle: 'SQUARE',
+        showActivationCode: true,
+        showExpiryDate: true,
+        showScanInstruction: true,
+      },
       requestedById: 'admin-id',
+      templateVersion: 2,
       to: 50,
     });
+  });
+
+  it('creates a distinct thermal-roll job with the requested label size', async () => {
+    jobs.findByIdempotencyKey.mockResolvedValue(null);
+    jobs.create.mockResolvedValue({ id: 'thermal-job-id' });
+    jobs.markQueued.mockResolvedValue({
+      id: 'thermal-job-id',
+      print_mode: 'THERMAL_ROLL',
+      status: 'QUEUED',
+    });
+    queue.enqueue.mockResolvedValue({ id: 'thermal-bull-job-id' });
+
+    await useCase.execute({
+      batchId: 'batch-id',
+      labelHeightMm: 30,
+      labelWidthMm: 50,
+      printMode: 'THERMAL_ROLL',
+      requestedById: 'admin-id',
+    });
+
+    expect(jobs.findByIdempotencyKey).toHaveBeenCalledWith(
+      'activation-labels-v2-TEXT-THERMAL_ROLL-batch-id-1-50-50x30',
+    );
+    expect(jobs.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        idempotencyKey:
+          'activation-labels-v2-TEXT-THERMAL_ROLL-batch-id-1-50-50x30',
+        labelType: 'TEXT',
+        printMode: 'THERMAL_ROLL',
+      }),
+    );
+  });
+
+  it('rejects an unsupported print mode before creating a job', async () => {
+    await expect(
+      useCase.execute({
+        batchId: 'batch-id',
+        printMode: 'DIRECT_PRINTER',
+        requestedById: 'admin-id',
+      } as never),
+    ).rejects.toMatchObject({ code: 'ACTIVATION_LABEL_PRINT_MODE_INVALID' });
+
+    expect(jobs.create).not.toHaveBeenCalled();
+    expect(queue.enqueue).not.toHaveBeenCalled();
+  });
+
+  it('creates a distinct QR job and includes the label type in idempotency', async () => {
+    jobs.findByIdempotencyKey.mockResolvedValue(null);
+    jobs.create.mockResolvedValue({ id: 'qr-job-id' });
+    jobs.markQueued.mockResolvedValue({ id: 'qr-job-id', status: 'QUEUED' });
+    queue.enqueue.mockResolvedValue({ id: 'qr-bull-job-id' });
+
+    await useCase.execute({
+      batchId: 'batch-id',
+      labelType: 'QR',
+      requestedById: 'admin-id',
+    });
+
+    expect(jobs.findByIdempotencyKey).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /^activation-labels-v2-QR-A4_SHEET-batch-id-1-50-45\.7x16\.9-[a-f0-9]{12}$/,
+      ),
+    );
+    expect(jobs.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        labelType: 'QR',
+        renderOptions: {
+          foregroundColor: '#000000',
+          qrSizeMm: null,
+          qrStyle: 'SQUARE',
+          showActivationCode: true,
+          showExpiryDate: true,
+          showScanInstruction: true,
+        },
+      }),
+    );
+  });
+
+  it('creates a distinct QR job when its render options change', async () => {
+    jobs.findByIdempotencyKey.mockResolvedValue(null);
+    jobs.create.mockResolvedValue({ id: 'qr-job-id' });
+    jobs.markQueued.mockResolvedValue({ id: 'qr-job-id', status: 'QUEUED' });
+    queue.enqueue.mockResolvedValue({ id: 'qr-bull-job-id' });
+
+    await useCase.execute({
+      batchId: 'batch-id',
+      labelType: 'QR',
+      renderOptions: {
+        foregroundColor: '#B91C1C',
+        qrStyle: 'ROUNDED',
+        showActivationCode: false,
+        showExpiryDate: true,
+        showScanInstruction: false,
+      },
+      requestedById: 'admin-id',
+    } as never);
+
+    const idempotencyKey = jobs.findByIdempotencyKey.mock.calls[0]?.[0];
+    expect(idempotencyKey).toMatch(
+      /^activation-labels-v2-QR-A4_SHEET-batch-id-1-50-45\.7x16\.9-[a-f0-9]{12}$/,
+    );
+    expect(jobs.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        idempotencyKey,
+        renderOptions: {
+          foregroundColor: '#B91C1C',
+          qrSizeMm: null,
+          qrStyle: 'ROUNDED',
+          showActivationCode: false,
+          showExpiryDate: true,
+          showScanInstruction: false,
+        },
+      }),
+    );
+  });
+
+  it('rejects an unsupported label type before creating a job', async () => {
+    await expect(
+      useCase.execute({
+        batchId: 'batch-id',
+        labelType: 'BARCODE',
+        requestedById: 'admin-id',
+      } as never),
+    ).rejects.toMatchObject({ code: 'ACTIVATION_LABEL_TYPE_INVALID' });
+
+    expect(jobs.create).not.toHaveBeenCalled();
+    expect(queue.enqueue).not.toHaveBeenCalled();
+  });
+
+  it('forces QR output to black for thermal printing', async () => {
+    jobs.findByIdempotencyKey.mockResolvedValue(null);
+    jobs.create.mockResolvedValue({ id: 'thermal-qr-job-id' });
+    jobs.markQueued.mockResolvedValue({
+      id: 'thermal-qr-job-id',
+      status: 'QUEUED',
+    });
+    queue.enqueue.mockResolvedValue({ id: 'thermal-qr-bull-job-id' });
+
+    await useCase.execute({
+      batchId: 'batch-id',
+      labelType: 'QR',
+      printMode: 'THERMAL_ROLL',
+      renderOptions: { foregroundColor: '#B91C1C' },
+      requestedById: 'admin-id',
+    });
+
+    expect(jobs.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        renderOptions: expect.objectContaining({
+          foregroundColor: '#000000',
+        }),
+      }),
+    );
+  });
+
+  it('rejects unsupported QR render options before creating a job', async () => {
+    await expect(
+      useCase.execute({
+        batchId: 'batch-id',
+        labelType: 'QR',
+        renderOptions: { foregroundColor: '#FFFFFF' },
+        requestedById: 'admin-id',
+      } as never),
+    ).rejects.toMatchObject({
+      code: 'ACTIVATION_QR_LABEL_RENDER_OPTIONS_INVALID',
+    });
+
+    expect(jobs.create).not.toHaveBeenCalled();
+    expect(queue.enqueue).not.toHaveBeenCalled();
+  });
+
+  it('rejects a custom QR size that does not fit the selected label', async () => {
+    await expect(
+      useCase.execute({
+        batchId: 'batch-id',
+        labelType: 'QR',
+        renderOptions: { qrSizeMm: 20 },
+        requestedById: 'admin-id',
+      }),
+    ).rejects.toMatchObject({ code: 'ACTIVATION_QR_LABEL_SIZE_INVALID' });
+
+    expect(jobs.create).not.toHaveBeenCalled();
   });
 
   it('rejects label dimensions that cannot render legibly in the A4 area', async () => {

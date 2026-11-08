@@ -5,10 +5,24 @@ import { ChevronRight } from "lucide-react";
 import type { ComponentPropsWithoutRef } from "react";
 import { cn } from "@/lib/utils";
 
+const dropdownMenuMotionClassName =
+  "origin-[var(--radix-dropdown-menu-content-transform-origin)] outline-none duration-150 ease-out data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[side=bottom]:data-[state=closed]:slide-out-to-top-1 data-[side=bottom]:data-[state=open]:slide-in-from-top-1 data-[side=left]:data-[state=closed]:slide-out-to-right-1 data-[side=left]:data-[state=open]:slide-in-from-right-1 data-[side=right]:data-[state=closed]:slide-out-to-left-1 data-[side=right]:data-[state=open]:slide-in-from-left-1 data-[side=top]:data-[state=closed]:slide-out-to-bottom-1 data-[side=top]:data-[state=open]:slide-in-from-bottom-1 motion-reduce:animate-none motion-reduce:transition-none";
+
 export const DropdownMenu = DropdownMenuPrimitive.Root;
-export const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger;
 export const DropdownMenuGroup = DropdownMenuPrimitive.Group;
 export const DropdownMenuSub = DropdownMenuPrimitive.Sub;
+
+export function DropdownMenuTrigger({
+  className,
+  ...props
+}: ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Trigger>) {
+  return (
+    <DropdownMenuPrimitive.Trigger
+      className={cn("cursor-pointer", className)}
+      {...props}
+    />
+  );
+}
 
 export function DropdownMenuSubTrigger({
   children,
@@ -38,6 +52,7 @@ export function DropdownMenuSubContent({
     <DropdownMenuPrimitive.SubContent
       className={cn(
         "z-50 min-w-44 overflow-hidden rounded-md border border-slate-200 bg-white p-1 text-slate-950 shadow-md dark:border-slate-800 dark:bg-slate-950 dark:text-slate-50",
+        dropdownMenuMotionClassName,
         className,
       )}
       sideOffset={sideOffset}
@@ -100,6 +115,7 @@ export function DropdownMenuContent({
         align={align}
         className={cn(
           "z-50 min-w-48 overflow-hidden rounded-md border border-slate-200 bg-white p-1 text-slate-950 shadow-md dark:border-slate-800 dark:bg-slate-950 dark:text-slate-50",
+          dropdownMenuMotionClassName,
           className,
         )}
         sideOffset={sideOffset}
