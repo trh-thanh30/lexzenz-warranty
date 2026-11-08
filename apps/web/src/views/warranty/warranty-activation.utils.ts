@@ -3,7 +3,20 @@ import type {
   VietnamProvince,
   VietnamWard,
 } from "@repo/shared";
+import {
+  isActivationCodeFormatValid,
+  normalizeActivationCode,
+} from "@repo/shared/utils";
 import type { WarrantyActivationFormValues } from "./warranty-activation-form.schema";
+
+export function getActivationCodeFromQrFragment(fragment: string) {
+  const params = new URLSearchParams(fragment.replace(/^#\??/, ""));
+  const rawCode = params.get("code");
+  if (!rawCode) return null;
+
+  const activationCode = normalizeActivationCode(rawCode);
+  return isActivationCodeFormatValid(activationCode) ? activationCode : null;
+}
 
 export function toWarrantyActivationRequestBody({
   provinces,

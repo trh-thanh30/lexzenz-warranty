@@ -1516,7 +1516,8 @@
         "activationCode": {
           "label": "Mã kích hoạt (SP-*) *",
           "placeholder": "VD: SP-ABCDEF123456",
-          "description": "Nhập mã bắt đầu bằng SP- được in trên tem sản phẩm."
+          "description": "Nhập mã bắt đầu bằng SP- được in trên tem sản phẩm.",
+          "qrPrefilled": "Mã kích hoạt đã được tự động điền từ tem QR. Bạn vẫn có thể chỉnh sửa nếu cần."
         },
         "installedAt": {
           "label": "Ngày lắp đặt (Ngày bắt đầu bảo hành) *",

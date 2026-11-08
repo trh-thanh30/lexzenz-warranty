@@ -1516,7 +1516,8 @@
         "activationCode": {
           "label": "Activation code (SP-*) *",
           "placeholder": "E.g. SP-ABCDEF123456",
-          "description": "Enter the code beginning with SP- printed on the product label."
+          "description": "Enter the code beginning with SP- printed on the product label.",
+          "qrPrefilled": "The activation code was filled from the QR label. You can still edit it if needed."
         },
         "installedAt": {
           "label": "Installation date (Warranty start date) *",
