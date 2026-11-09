@@ -5,9 +5,14 @@ import type {
   ActivationLabelType,
   ActivationQrLabelRenderOptions,
 } from "@repo/shared";
-import { DEFAULT_ACTIVATION_QR_LABEL_RENDER_OPTIONS } from "@repo/shared/constants";
+import {
+  DEFAULT_ACTIVATION_LABEL_COLUMN_GAP_MM,
+  DEFAULT_ACTIVATION_LABELS_PER_ROW,
+  DEFAULT_ACTIVATION_QR_LABEL_RENDER_OPTIONS,
+} from "@repo/shared/constants";
 import {
   resolveActivationLabelContentLayout,
+  resolveActivationLabelThermalRowWidth,
   resolveQrCodeFontSizePt,
 } from "@repo/shared/utils";
 import { useTranslations } from "next-intl";
@@ -18,8 +23,10 @@ const PREVIEW_MAX_HEIGHT_PX = 240;
 const QR_CODE_MAX_FONT_SIZE_PT = 7;
 
 type ActivationCodeLabelPreviewProps = {
+  columnGapMm?: number;
   expiresAt: string;
   labelHeightMm: number;
+  labelsPerRow?: number;
   labelType: ActivationLabelType;
   labelWidthMm: number;
   printMode: ActivationLabelPrintMode;
@@ -27,21 +34,38 @@ type ActivationCodeLabelPreviewProps = {
 };
 
 export function ActivationCodeLabelPreview({
+  columnGapMm = DEFAULT_ACTIVATION_LABEL_COLUMN_GAP_MM,
   expiresAt,
   labelHeightMm,
+  labelsPerRow = DEFAULT_ACTIVATION_LABELS_PER_ROW,
   labelType,
   labelWidthMm,
   printMode,
   renderOptions = { ...DEFAULT_ACTIVATION_QR_LABEL_RENDER_OPTIONS },
 }: ActivationCodeLabelPreviewProps) {
   const t = useTranslations("ActivationCodeBatches");
+  const isA4 = printMode === "A4_SHEET";
+  const previewLabelsPerRow = isA4
+    ? DEFAULT_ACTIVATION_LABELS_PER_ROW
+    : labelsPerRow;
+  const previewColumnGapMm = isA4
+    ? DEFAULT_ACTIVATION_LABEL_COLUMN_GAP_MM
+    : columnGapMm;
+  const previewRowWidthMm = resolveActivationLabelThermalRowWidth({
+    columnGapMm: previewColumnGapMm,
+    labelWidthMm,
+    labelsPerRow: previewLabelsPerRow,
+  });
   const scale = Math.min(
-    PREVIEW_MAX_WIDTH_PX / labelWidthMm,
+    PREVIEW_MAX_WIDTH_PX / previewRowWidthMm,
     PREVIEW_MAX_HEIGHT_PX / labelHeightMm,
   );
-  const previewWidth = Math.round(labelWidthMm * scale);
+  const previewLabelWidth = Math.round(labelWidthMm * scale);
   const previewHeight = Math.round(labelHeightMm * scale);
-  const isA4 = printMode === "A4_SHEET";
+  const previewColumnGap = Math.round(previewColumnGapMm * scale);
+  const previewRowWidth =
+    previewLabelWidth * previewLabelsPerRow +
+    previewColumnGap * (previewLabelsPerRow - 1);
   const isQr = labelType === "QR";
   const showActivationCode = !isQr || renderOptions.showActivationCode;
   const showExpiryDate = !isQr || renderOptions.showExpiryDate;
@@ -99,100 +123,113 @@ export function ActivationCodeLabelPreview({
       <figure className="rounded-lg border border-slate-200 bg-slate-100/80 p-4 dark:border-slate-800 dark:bg-slate-900/60">
         <div className="flex min-h-64 items-center justify-center overflow-hidden">
           <div
-            aria-label={`${previewTitle}: ${labelWidthMm} × ${labelHeightMm} mm`}
-            className={`shrink-0 items-center overflow-hidden bg-white text-slate-950 shadow-sm ${
-              isQr && hasVisibleCopy
-                ? "grid grid-cols-[auto_minmax(0,1fr)]"
-                : "flex justify-center"
-            } ${
-              isA4 ? "border border-slate-400" : "border border-transparent"
-            }`}
+            aria-label={`${previewTitle}: ${previewLabelsPerRow} × ${labelWidthMm} × ${labelHeightMm} mm`}
+            className="flex shrink-0 items-center overflow-hidden"
             style={{
-              aspectRatio: `${labelWidthMm} / ${labelHeightMm}`,
-              maxHeight: previewHeight,
+              gap: previewColumnGap,
               maxWidth: "100%",
-              width: previewWidth,
+              width: previewRowWidth,
             }}
           >
-            {isQr ? (
+            {Array.from({ length: previewLabelsPerRow }, (_, index) => (
               <div
-                className="flex shrink-0 items-center justify-center"
+                aria-hidden={index > 0}
+                className={`shrink-0 items-center overflow-hidden bg-white text-slate-950 shadow-sm ${
+                  isQr && hasVisibleCopy
+                    ? "grid grid-cols-[auto_minmax(0,1fr)]"
+                    : "flex justify-center"
+                } ${
+                  isA4 ? "border border-slate-400" : "border border-transparent"
+                }`}
+                key={index}
                 style={{
-                  height: qrSize,
-                  marginLeft: hasVisibleCopy ? previewPaddingX : 0,
-                  width: qrSize,
+                  aspectRatio: `${labelWidthMm} / ${labelHeightMm}`,
+                  height: previewHeight,
+                  width: previewLabelWidth,
                 }}
               >
-                <SampleQrCode
-                  color={renderOptions.foregroundColor}
-                  qrStyle={renderOptions.qrStyle}
-                />
-              </div>
-            ) : null}
-            {hasVisibleCopy ? (
-              <div
-                className="flex min-w-0 flex-col justify-center overflow-hidden"
-                style={{
-                  gap: Math.max(2, Math.round(scale * 0.15)),
-                  paddingBottom: previewPaddingY,
-                  paddingLeft: isQr
-                    ? Math.max(4, Math.round(scale * contentGapMm))
-                    : previewPaddingX,
-                  paddingRight: previewPaddingX,
-                  paddingTop: previewPaddingY,
-                }}
-              >
-                {showActivationCode ? (
-                  <>
-                    <strong
-                      className="truncate font-semibold leading-tight"
-                      style={{
-                        fontSize: Math.max(
-                          8,
-                          Math.min(isQr ? 13 : 15, scale * (isQr ? 0.9 : 1.05)),
-                        ),
-                      }}
-                    >
-                      {t("printPreviewCodeLabel")}
-                    </strong>
-                    <b
-                      className="whitespace-nowrap leading-tight tracking-wide"
-                      style={{
-                        fontSize: isQr
-                          ? qrCodeFontSizePx
-                          : Math.max(9, Math.min(19, scale * 1.35)),
-                      }}
-                    >
-                      {SAMPLE_ACTIVATION_CODE}
-                    </b>
-                  </>
-                ) : null}
-                {showScanInstruction ? (
-                  <span
-                    className="truncate leading-tight text-slate-600"
+                {isQr ? (
+                  <div
+                    className="flex shrink-0 items-center justify-center"
                     style={{
-                      fontSize: Math.max(7, Math.min(11, scale * 0.72)),
+                      height: qrSize,
+                      marginLeft: hasVisibleCopy ? previewPaddingX : 0,
+                      width: qrSize,
                     }}
                   >
-                    {t("printPreviewGuide")}
-                  </span>
+                    <SampleQrCode
+                      color={renderOptions.foregroundColor}
+                      qrStyle={renderOptions.qrStyle}
+                    />
+                  </div>
                 ) : null}
-                {showExpiryDate ? (
-                  <span
-                    className="truncate leading-tight text-slate-600"
+                {hasVisibleCopy ? (
+                  <div
+                    className="flex min-w-0 flex-col justify-center overflow-hidden"
                     style={{
-                      fontSize: Math.max(7, Math.min(11, scale * 0.72)),
+                      gap: Math.max(2, Math.round(scale * 0.15)),
+                      paddingBottom: previewPaddingY,
+                      paddingLeft: isQr
+                        ? Math.max(4, Math.round(scale * contentGapMm))
+                        : previewPaddingX,
+                      paddingRight: previewPaddingX,
+                      paddingTop: previewPaddingY,
                     }}
                   >
-                    {t("printPreviewExpiry", { date: expiresAt })}
-                  </span>
+                    {!isQr ? (
+                      <strong
+                        className="whitespace-normal font-semibold leading-[1.1]"
+                        style={{
+                          fontSize: Math.max(8, Math.min(15, scale * 1.05)),
+                        }}
+                      >
+                        {t("printPreviewCodeLabel")}
+                      </strong>
+                    ) : null}
+                    {showActivationCode ? (
+                      <b
+                        className="whitespace-nowrap leading-tight tracking-wide"
+                        style={{
+                          fontSize: isQr
+                            ? qrCodeFontSizePx
+                            : Math.max(9, Math.min(19, scale * 1.35)),
+                        }}
+                      >
+                        {SAMPLE_ACTIVATION_CODE}
+                      </b>
+                    ) : null}
+                    {showScanInstruction ? (
+                      <span
+                        className="truncate leading-tight text-slate-600"
+                        style={{
+                          fontSize: Math.max(7, Math.min(11, scale * 0.72)),
+                        }}
+                      >
+                        {t("printPreviewGuide")}
+                      </span>
+                    ) : null}
+                    {showExpiryDate ? (
+                      <span
+                        className="truncate leading-tight text-slate-600"
+                        style={{
+                          fontSize: Math.max(7, Math.min(11, scale * 0.72)),
+                        }}
+                      >
+                        {t("printPreviewExpiry", { date: expiresAt })}
+                      </span>
+                    ) : null}
+                  </div>
                 ) : null}
               </div>
-            ) : null}
+            ))}
           </div>
         </div>
         <figcaption className="mt-3 text-center text-xs leading-5 text-slate-500 dark:text-slate-400">
-          {t(isA4 ? "printPreviewA4Caption" : "printPreviewThermalCaption")}
+          {isA4
+            ? t("printPreviewA4Caption")
+            : t("printPreviewThermalCaption", {
+                count: previewLabelsPerRow,
+              })}
         </figcaption>
       </figure>
     </section>

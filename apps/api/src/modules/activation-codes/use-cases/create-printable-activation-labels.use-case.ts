@@ -37,8 +37,10 @@ export class CreatePrintableActivationLabelsUseCase {
     batchId: string,
     options?: {
       from?: number;
+      columnGapMm?: number;
       labelHeightMm?: number;
       labelWidthMm?: number;
+      labelsPerRow?: number;
       labelType?: ActivationLabelType;
       printMode?: ActivationLabelPrintMode;
       renderOptions?: ActivationQrLabelRenderOptions;
@@ -112,10 +114,12 @@ export class CreatePrintableActivationLabelsUseCase {
       },
       labels,
       {
+        columnGapMm: options?.columnGapMm,
         labelHeightMm:
           options?.labelHeightMm ?? DEFAULT_ACTIVATION_LABEL_HEIGHT_MM,
         labelWidthMm:
           options?.labelWidthMm ?? DEFAULT_ACTIVATION_LABEL_WIDTH_MM,
+        labelsPerRow: options?.labelsPerRow,
         labelType,
         printMode: options?.printMode ?? 'A4_SHEET',
         renderOptions,

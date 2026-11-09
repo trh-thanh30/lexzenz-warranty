@@ -27,10 +27,12 @@ export class ActivationCodePrintJobsRepository {
 
   create(input: {
     batchId: string;
+    columnGapMm: number;
     from: number;
     idempotencyKey: string;
     labelHeightMm: number;
     labelWidthMm: number;
+    labelsPerRow: number;
     labelType: ActivationLabelType;
     printMode: ActivationLabelPrintMode;
     renderOptions: ActivationQrLabelRenderOptions;
@@ -41,11 +43,13 @@ export class ActivationCodePrintJobsRepository {
     return this.prisma.activationCodePrintJob.create({
       data: {
         batch: { connect: { id: input.batchId } },
+        column_gap_mm: input.columnGapMm,
         requested_by: { connect: { id: input.requestedById } },
         idempotency_key: input.idempotencyKey,
         from_index: input.from,
         label_height_mm: input.labelHeightMm,
         label_width_mm: input.labelWidthMm,
+        labels_per_row: input.labelsPerRow,
         label_type: input.labelType,
         print_mode: input.printMode,
         render_options: { ...input.renderOptions },

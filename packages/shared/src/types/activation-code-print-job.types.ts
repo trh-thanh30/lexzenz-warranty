@@ -32,6 +32,11 @@ export type ActivationQrLabelRenderOptions = {
 export type ActivationQrLabelRenderOptionsInput =
   Partial<ActivationQrLabelRenderOptions>;
 
+export type ActivationLabelThermalLayout = {
+  columnGapMm: number;
+  labelsPerRow: number;
+};
+
 export type ActivationCodePrintJob = {
   id: string;
   batch_id: string;
@@ -39,10 +44,12 @@ export type ActivationCodePrintJob = {
   idempotency_key: string;
   status: ActivationCodePrintJobStatus;
   progress_percent: number;
+  column_gap_mm: number;
   from_index: number;
   to_index: number;
   label_width_mm: number;
   label_height_mm: number;
+  labels_per_row: number;
   print_mode: ActivationLabelPrintMode;
   label_type: ActivationLabelType;
   template_version: number;
@@ -59,9 +66,11 @@ export type ActivationCodePrintJob = {
 };
 
 export type RequestActivationCodePrintJobQuery = {
+  columnGapMm?: number;
   from?: number;
   labelHeightMm?: number;
   labelWidthMm?: number;
+  labelsPerRow?: number;
   labelType?: ActivationLabelType;
   printMode?: ActivationLabelPrintMode;
   to?: number;

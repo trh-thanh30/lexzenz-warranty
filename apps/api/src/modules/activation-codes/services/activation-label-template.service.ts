@@ -6,11 +6,14 @@ import type {
 } from '@repo/shared';
 import {
   DEFAULT_ACTIVATION_QR_LABEL_RENDER_OPTIONS,
+  DEFAULT_ACTIVATION_LABEL_COLUMN_GAP_MM,
   DEFAULT_ACTIVATION_LABEL_HEIGHT_MM,
   DEFAULT_ACTIVATION_LABEL_WIDTH_MM,
+  DEFAULT_ACTIVATION_LABELS_PER_ROW,
 } from '@repo/shared/constants';
 import {
   resolveActivationLabelContentLayout,
+  resolveActivationLabelThermalRowWidth,
   type ActivationLabelSize,
 } from '@repo/shared/utils';
 import {
@@ -29,7 +32,9 @@ export type PrintableActivationLabel = {
 };
 
 type ActivationLabelRenderOptions = ActivationLabelSize & {
+  columnGapMm?: number;
   labelType?: ActivationLabelType;
+  labelsPerRow?: number;
   printMode?: ActivationLabelPrintMode;
   renderOptions?: ActivationQrLabelRenderOptions;
 };
@@ -51,6 +56,17 @@ export class ActivationLabelTemplateService {
     const labelType = options.labelType ?? 'TEXT';
     const printMode = options.printMode ?? 'A4_SHEET';
     const isThermal = printMode === 'THERMAL_ROLL';
+    const labelsPerRow = isThermal
+      ? (options.labelsPerRow ?? DEFAULT_ACTIVATION_LABELS_PER_ROW)
+      : DEFAULT_ACTIVATION_LABELS_PER_ROW;
+    const columnGapMm = isThermal
+      ? (options.columnGapMm ?? DEFAULT_ACTIVATION_LABEL_COLUMN_GAP_MM)
+      : DEFAULT_ACTIVATION_LABEL_COLUMN_GAP_MM;
+    const thermalRowWidthMm = resolveActivationLabelThermalRowWidth({
+      columnGapMm,
+      labelWidthMm: options.labelWidthMm,
+      labelsPerRow,
+    });
     const renderOptions =
       options.renderOptions ?? DEFAULT_ACTIVATION_QR_LABEL_RENDER_OPTIONS;
     const hasQrCopy =
@@ -61,7 +77,7 @@ export class ActivationLabelTemplateService {
       hasCopy: hasQrCopy,
       qrSizeMm: renderOptions.qrSizeMm,
     });
-    const labelsPerPage = isThermal ? 1 : layout.labelsPerPage;
+    const labelsPerPage = isThermal ? labelsPerRow : layout.labelsPerPage;
     const sheets = renderSheets({
       codeWidthMm:
         labelType === 'QR' ? layout.qrCopyWidthMm : layout.innerWidthMm,
@@ -72,7 +88,15 @@ export class ActivationLabelTemplateService {
       renderOptions,
     });
 
-    return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><style>${buildTemplateStyles(layout, isThermal)}</style></head><body>${sheets}</body></html>`;
+    return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><style>${buildTemplateStyles(
+      layout,
+      {
+        columnGapMm,
+        isThermal,
+        labelsPerRow,
+        thermalRowWidthMm,
+      },
+    )}</style></head><body>${sheets}</body></html>`;
   }
 }
 
@@ -116,16 +140,27 @@ function renderSheets(input: {
 
 function buildTemplateStyles(
   layout: ActivationLabelTemplateLayout,
-  isThermal: boolean,
+  thermalLayout: {
+    columnGapMm: number;
+    isThermal: boolean;
+    labelsPerRow: number;
+    thermalRowWidthMm: number;
+  },
 ) {
-  const pageSize = isThermal
-    ? `${layout.labelWidthMm}mm ${layout.labelHeightMm}mm`
+  const pageSize = thermalLayout.isThermal
+    ? `${thermalLayout.thermalRowWidthMm}mm ${layout.labelHeightMm}mm`
     : 'A4';
-  const bodyWidth = isThermal ? layout.labelWidthMm : 210;
-  const sheetStyle = isThermal
-    ? `width:${layout.labelWidthMm}mm;height:${layout.labelHeightMm}mm;margin:0;break-after:page;page-break-after:always`
+  const bodyWidth = thermalLayout.isThermal
+    ? thermalLayout.thermalRowWidthMm
+    : 210;
+  const thermalSheetStyle =
+    thermalLayout.labelsPerRow === DEFAULT_ACTIVATION_LABELS_PER_ROW
+      ? `width:${thermalLayout.thermalRowWidthMm}mm;height:${layout.labelHeightMm}mm`
+      : `display:grid;grid-template-columns:repeat(${thermalLayout.labelsPerRow},${layout.labelWidthMm}mm);column-gap:${thermalLayout.columnGapMm}mm;width:${thermalLayout.thermalRowWidthMm}mm;height:${layout.labelHeightMm}mm`;
+  const sheetStyle = thermalLayout.isThermal
+    ? `${thermalSheetStyle};margin:0;break-after:page;page-break-after:always`
     : `display:grid;grid-template-columns:repeat(${layout.columns},${layout.labelWidthMm}mm);grid-template-rows:repeat(${layout.rows},${layout.labelHeightMm}mm);width:${layout.sheetWidthMm}mm;height:${layout.sheetHeightMm}mm;margin:10mm auto 16.6mm;break-after:page;page-break-after:always`;
-  const labelBorder = isThermal ? 'none' : '.2mm solid #999';
+  const labelBorder = thermalLayout.isThermal ? 'none' : '.2mm solid #999';
 
   return `
     @page{size:${pageSize};margin:0}
@@ -141,7 +176,7 @@ function buildTemplateStyles(
     .label-qr{width:${layout.qrSizeMm}mm;height:${layout.qrSizeMm}mm;display:flex;align-items:center;justify-content:center;overflow:hidden}
     .label-qr svg{display:block;width:100%;height:100%}
     .label-copy{min-width:0;display:flex;flex:1;flex-direction:column;justify-content:center;overflow:hidden}
-    .label-copy strong{font-size:5.5pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .label-copy strong{font-size:5.5pt;white-space:normal;line-height:1.1}
     .label-copy b{font-size:7pt;letter-spacing:.15px;margin:.6mm 0;white-space:nowrap}
     .label-copy small{font-size:4.8pt;color:#444;white-space:nowrap}
     .label--text .label-copy strong{font-size:7pt}
@@ -171,7 +206,7 @@ function renderLabel(
     labelType === 'QR' && renderOptions.showScanInstruction;
   const showExpiryDate = labelType === 'TEXT' || renderOptions.showExpiryDate;
   const copyContent = [
-    showActivationCode ? '<strong>Mã kích hoạt bảo hành</strong>' : '',
+    labelType === 'TEXT' ? '<strong>Mã kích hoạt bảo hành</strong>' : '',
     showActivationCode
       ? `<b${fitAttributes}${codeStyle}>${escapeHtml(label.code)}</b>`
       : '',

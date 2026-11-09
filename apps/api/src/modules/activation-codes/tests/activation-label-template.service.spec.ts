@@ -89,7 +89,7 @@ describe('ActivationLabelTemplateService', () => {
 
     expect(html).toContain('class="label-qr"');
     expect(html).toContain('data-code="SP-ABCDEF1234567890"');
-    expect(html).toContain('Mã kích hoạt bảo hành');
+    expect(html).not.toContain('Mã kích hoạt bảo hành');
     expect(html).toMatch(
       /<b data-fit-text data-min-font-size="4" style="font-size:[\d.]+pt">SP-ABCDEF1234567890<\/b>/,
     );
@@ -97,6 +97,18 @@ describe('ActivationLabelTemplateService', () => {
     expect(html).toContain('Kích hoạt trước 28/2/27');
     expect(html).not.toContain('Camera hành trình');
     expect(html).not.toContain('<img');
+  });
+
+  it('omits the redundant heading from compact QR labels', () => {
+    const html = service.render(batch, createLabels(1), {
+      labelHeightMm: 22,
+      labelType: 'QR',
+      labelWidthMm: 35,
+      printMode: 'THERMAL_ROLL',
+    });
+
+    expect(html).not.toContain('<strong>Mã kích hoạt bảo hành</strong>');
+    expect(html).toContain('<b data-fit-text');
   });
 
   it('escapes human-readable activation codes', () => {
@@ -125,6 +137,25 @@ describe('ActivationLabelTemplateService', () => {
     expect(html).toContain('.sheet{width:50mm;height:30mm;margin:0');
     expect(html).not.toContain('body{width:210mm');
     expect(html).not.toContain('grid-template-columns:repeat(4,50mm)');
+  });
+
+  it('renders two thermal labels per physical row with the configured column gap', () => {
+    const html = service.render(batch, createLabels(3), {
+      columnGapMm: 2,
+      labelHeightMm: 22,
+      labelsPerRow: 2,
+      labelType: 'QR',
+      labelWidthMm: 35,
+      printMode: 'THERMAL_ROLL',
+    });
+
+    expect(html).toContain('@page{size:72mm 22mm;margin:0}');
+    expect(html).toContain('body{width:72mm');
+    expect(html.match(/class="sheet"/g) ?? []).toHaveLength(2);
+    expect(html.match(/class="label label--/g) ?? []).toHaveLength(3);
+    expect(html).toContain(
+      '.sheet{display:grid;grid-template-columns:repeat(2,35mm);column-gap:2mm;width:72mm;height:22mm',
+    );
   });
 
   it('keeps fixed-length text codes inside thermal labels at supported widths', () => {
@@ -216,6 +247,7 @@ describe('ActivationLabelTemplateService', () => {
     });
 
     expect(html).toContain('label--text');
+    expect(html).toContain('<strong>Mã kích hoạt bảo hành</strong>');
     expect(html).toMatch(/<b[^>]*>SP-TEXT123<\/b>/);
     expect(html).not.toContain('class="label-qr"');
     expect(html).not.toContain('Quét QR để kích hoạt');

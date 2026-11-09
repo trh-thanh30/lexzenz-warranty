@@ -1,8 +1,12 @@
 import {
   ACTIVATION_LABEL_PRINTABLE_HEIGHT_MM,
   ACTIVATION_LABEL_PRINTABLE_WIDTH_MM,
+  DEFAULT_ACTIVATION_LABEL_COLUMN_GAP_MM,
   DEFAULT_ACTIVATION_LABEL_HEIGHT_MM,
   DEFAULT_ACTIVATION_LABEL_WIDTH_MM,
+  DEFAULT_ACTIVATION_LABELS_PER_ROW,
+  MAX_ACTIVATION_LABEL_COLUMN_GAP_MM,
+  MAX_ACTIVATION_LABELS_PER_ROW,
   MIN_ACTIVATION_LABEL_HEIGHT_MM,
   MIN_ACTIVATION_LABEL_WIDTH_MM,
   MIN_ACTIVATION_QR_SIZE_MM,
@@ -11,6 +15,12 @@ import {
 export type ActivationLabelSize = {
   labelHeightMm: number;
   labelWidthMm: number;
+};
+
+export type ActivationLabelThermalLayoutInput = {
+  columnGapMm: number;
+  labelWidthMm: number;
+  labelsPerRow: number;
 };
 
 export type ActivationLabelLayout = ActivationLabelSize & {
@@ -68,6 +78,43 @@ export function isActivationLabelSizeValid(size: ActivationLabelSize) {
     Number.isFinite(size.labelHeightMm) &&
     size.labelHeightMm >= MIN_ACTIVATION_LABEL_HEIGHT_MM &&
     size.labelHeightMm <= ACTIVATION_LABEL_PRINTABLE_HEIGHT_MM
+  );
+}
+
+export function resolveActivationLabelThermalRowWidth({
+  columnGapMm,
+  labelWidthMm,
+  labelsPerRow,
+}: ActivationLabelThermalLayoutInput) {
+  return roundMillimeters(
+    labelWidthMm * labelsPerRow + columnGapMm * (labelsPerRow - 1),
+  );
+}
+
+export function isActivationLabelThermalLayoutValid(
+  input: ActivationLabelThermalLayoutInput,
+) {
+  if (
+    !Number.isInteger(input.labelsPerRow) ||
+    input.labelsPerRow < DEFAULT_ACTIVATION_LABELS_PER_ROW ||
+    input.labelsPerRow > MAX_ACTIVATION_LABELS_PER_ROW ||
+    !Number.isFinite(input.columnGapMm) ||
+    input.columnGapMm < DEFAULT_ACTIVATION_LABEL_COLUMN_GAP_MM ||
+    input.columnGapMm > MAX_ACTIVATION_LABEL_COLUMN_GAP_MM
+  ) {
+    return false;
+  }
+
+  if (
+    input.labelsPerRow === DEFAULT_ACTIVATION_LABELS_PER_ROW &&
+    input.columnGapMm !== DEFAULT_ACTIVATION_LABEL_COLUMN_GAP_MM
+  ) {
+    return false;
+  }
+
+  return (
+    resolveActivationLabelThermalRowWidth(input) <=
+    ACTIVATION_LABEL_PRINTABLE_WIDTH_MM
   );
 }
 
