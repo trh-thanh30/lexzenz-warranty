@@ -29,7 +29,7 @@ export function ActivationCodeThermalLayoutSettings({
   return (
     <section
       aria-labelledby="activation-label-thermal-layout-title"
-      className="space-y-3 rounded-lg border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-900/40"
+      className="space-y-3 rounded-md border border-slate-100 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900/40"
     >
       <div>
         <h3
