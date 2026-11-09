@@ -222,9 +222,11 @@ export class ActivationCodesController {
     if (!user?.id) throw new BadRequestError('Authenticated user is required');
     return this.requestPrintJobUseCase.execute({
       batchId: id,
+      columnGapMm: query.columnGapMm,
       from: query.from,
       labelHeightMm: query.labelHeightMm,
       labelWidthMm: query.labelWidthMm,
+      labelsPerRow: query.labelsPerRow,
       labelType: query.labelType,
       printMode: query.printMode,
       renderOptions: body?.renderOptions,

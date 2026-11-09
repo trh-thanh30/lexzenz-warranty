@@ -13,8 +13,10 @@ import {
 import {
   ACTIVATION_LABEL_PRINTABLE_HEIGHT_MM,
   ACTIVATION_LABEL_PRINTABLE_WIDTH_MM,
+  DEFAULT_ACTIVATION_LABEL_COLUMN_GAP_MM,
   DEFAULT_ACTIVATION_LABEL_HEIGHT_MM,
   DEFAULT_ACTIVATION_LABEL_WIDTH_MM,
+  DEFAULT_ACTIVATION_LABELS_PER_ROW,
   MIN_ACTIVATION_LABEL_HEIGHT_MM,
   MIN_ACTIVATION_LABEL_WIDTH_MM,
   DEFAULT_ACTIVATION_QR_LABEL_RENDER_OPTIONS,
@@ -22,8 +24,10 @@ import {
 import {
   isActivationQrForegroundColorValid,
   isActivationLabelSizeValid,
+  isActivationLabelThermalLayoutValid,
   isActivationQrSizeValid,
   resolveActivationLabelLayout,
+  resolveActivationLabelThermalRowWidth,
   resolveActivationQrSizeRange,
 } from "@repo/shared/utils";
 import {
@@ -51,8 +55,14 @@ import {
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
+import {
+  DEFAULT_ADMIN_THERMAL_LABEL_HEIGHT_MM,
+  DEFAULT_ADMIN_THERMAL_LABEL_WIDTH_MM,
+  DEFAULT_ADMIN_THERMAL_LABELS_PER_ROW,
+} from "../activation-code-batches.constants";
 import { ActivationCodeLabelPreview } from "./activation-code-label-preview";
 import { ActivationCodeQrLabelSettings } from "./activation-code-qr-label-settings";
+import { ActivationCodeThermalLayoutSettings } from "./activation-code-thermal-layout-settings";
 
 export type ActivationCodePrintDialogProps = {
   batch: ActivationCodeBatchListItem;
@@ -84,6 +94,12 @@ export function ActivationCodePrintFormDialog({
   const [to, setTo] = useState(String(batch.quantity));
   const [printMode, setPrintMode] =
     useState<ActivationLabelPrintMode>("A4_SHEET");
+  const [labelsPerRow, setLabelsPerRow] = useState(
+    DEFAULT_ADMIN_THERMAL_LABELS_PER_ROW,
+  );
+  const [columnGapMm, setColumnGapMm] = useState(
+    String(DEFAULT_ACTIVATION_LABEL_COLUMN_GAP_MM),
+  );
   const [labelWidthMm, setLabelWidthMm] = useState(
     String(DEFAULT_ACTIVATION_LABEL_WIDTH_MM),
   );
@@ -99,6 +115,8 @@ export function ActivationCodePrintFormDialog({
     setFrom("1");
     setTo(String(batch.quantity));
     setPrintMode("A4_SHEET");
+    setLabelsPerRow(DEFAULT_ADMIN_THERMAL_LABELS_PER_ROW);
+    setColumnGapMm(String(DEFAULT_ACTIVATION_LABEL_COLUMN_GAP_MM));
     setLabelWidthMm(String(DEFAULT_ACTIVATION_LABEL_WIDTH_MM));
     setLabelHeightMm(String(DEFAULT_ACTIVATION_LABEL_HEIGHT_MM));
     setQrRenderOptions({ ...DEFAULT_ACTIVATION_QR_LABEL_RENDER_OPTIONS });
@@ -108,8 +126,25 @@ export function ActivationCodePrintFormDialog({
     if (open) resetForm();
   }, [open, resetForm]);
 
+  const handlePrintModeChange = (value: ActivationLabelPrintMode) => {
+    setPrintMode(value);
+
+    if (value === "THERMAL_ROLL") {
+      setLabelWidthMm(String(DEFAULT_ADMIN_THERMAL_LABEL_WIDTH_MM));
+      setLabelHeightMm(String(DEFAULT_ADMIN_THERMAL_LABEL_HEIGHT_MM));
+      setLabelsPerRow(DEFAULT_ADMIN_THERMAL_LABELS_PER_ROW);
+      setColumnGapMm(String(DEFAULT_ACTIVATION_LABEL_COLUMN_GAP_MM));
+      return;
+    }
+
+    setLabelWidthMm(String(DEFAULT_ACTIVATION_LABEL_WIDTH_MM));
+    setLabelHeightMm(String(DEFAULT_ACTIVATION_LABEL_HEIGHT_MM));
+  };
+
   const parsedLabelWidthMm = Number(labelWidthMm);
   const parsedLabelHeightMm = Number(labelHeightMm);
+  const parsedColumnGapMm =
+    columnGapMm.trim() === "" ? Number.NaN : Number(columnGapMm);
   const parsedFrom = Number(from);
   const parsedTo = Number(to);
   const hasValidRange =
@@ -129,6 +164,22 @@ export function ActivationCodePrintFormDialog({
         labelWidthMm: parsedLabelWidthMm,
       })
     : null;
+  const hasValidThermalLayout =
+    printMode !== "THERMAL_ROLL" ||
+    (hasValidLabelSize &&
+      isActivationLabelThermalLayoutValid({
+        columnGapMm: parsedColumnGapMm,
+        labelWidthMm: parsedLabelWidthMm,
+        labelsPerRow,
+      }));
+  const thermalPageWidthMm =
+    printMode === "THERMAL_ROLL" && hasValidThermalLayout
+      ? resolveActivationLabelThermalRowWidth({
+          columnGapMm: parsedColumnGapMm,
+          labelWidthMm: parsedLabelWidthMm,
+          labelsPerRow,
+        })
+      : null;
   const effectiveRenderOptions: ActivationQrLabelRenderOptions =
     printMode === "THERMAL_ROLL"
       ? { ...qrRenderOptions, foregroundColor: "#000000" }
@@ -161,10 +212,18 @@ export function ActivationCodePrintFormDialog({
       activationCodesService.requestPrintJob(
         batch.id,
         {
+          columnGapMm:
+            printMode === "THERMAL_ROLL"
+              ? parsedColumnGapMm
+              : DEFAULT_ACTIVATION_LABEL_COLUMN_GAP_MM,
           from: Number(from),
           labelHeightMm: parsedLabelHeightMm,
           labelWidthMm: parsedLabelWidthMm,
           labelType,
+          labelsPerRow:
+            printMode === "THERMAL_ROLL"
+              ? labelsPerRow
+              : DEFAULT_ACTIVATION_LABELS_PER_ROW,
           printMode,
           to: Number(to),
         },
@@ -229,7 +288,7 @@ export function ActivationCodePrintFormDialog({
                   aria-labelledby="activation-label-print-mode-title"
                   className="grid grid-cols-1 gap-3 sm:grid-cols-2"
                   onValueChange={(value) =>
-                    setPrintMode(value as ActivationLabelPrintMode)
+                    handlePrintModeChange(value as ActivationLabelPrintMode)
                   }
                   value={printMode}
                 >
@@ -312,7 +371,10 @@ export function ActivationCodePrintFormDialog({
                           height: DEFAULT_ACTIVATION_LABEL_HEIGHT_MM,
                           width: DEFAULT_ACTIVATION_LABEL_WIDTH_MM,
                         })
-                      : t("printThermalSizeDescription")}
+                      : t("printThermalSizeDescription", {
+                          height: DEFAULT_ADMIN_THERMAL_LABEL_HEIGHT_MM,
+                          width: DEFAULT_ADMIN_THERMAL_LABEL_WIDTH_MM,
+                        })}
                   </p>
                 </div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -341,12 +403,37 @@ export function ActivationCodePrintFormDialog({
                     />
                   </label>
                 </div>
+                {printMode === "THERMAL_ROLL" ? (
+                  <ActivationCodeThermalLayoutSettings
+                    columnGapMm={columnGapMm}
+                    hasValidLayout={hasValidThermalLayout}
+                    labelsPerRow={labelsPerRow}
+                    onColumnGapMmChange={setColumnGapMm}
+                    onLabelsPerRowChange={(value) => {
+                      setLabelsPerRow(value);
+                      if (value === DEFAULT_ACTIVATION_LABELS_PER_ROW) {
+                        setColumnGapMm(
+                          String(DEFAULT_ACTIVATION_LABEL_COLUMN_GAP_MM),
+                        );
+                      }
+                    }}
+                    pageHeightMm={parsedLabelHeightMm}
+                    pageWidthMm={thermalPageWidthMm}
+                  />
+                ) : null}
                 {!layout ? (
                   <p
                     className="text-sm text-red-600 dark:text-red-400"
                     role="alert"
                   >
                     {t("printLayoutInvalid")}
+                  </p>
+                ) : !hasValidThermalLayout ? (
+                  <p
+                    className="text-sm text-red-600 dark:text-red-400"
+                    role="alert"
+                  >
+                    {t("thermalLayoutInvalid")}
                   </p>
                 ) : hasValidRange && printMode === "A4_SHEET" ? (
                   <p
@@ -365,7 +452,11 @@ export function ActivationCodePrintFormDialog({
                     className="rounded-md bg-blue-50 px-3 py-2 text-sm text-blue-700 dark:bg-blue-950/40 dark:text-blue-300"
                     role="status"
                   >
-                    {t("printThermalPreview", { count: selectedCount })}
+                    {t("printThermalPreview", {
+                      count: selectedCount,
+                      labelsPerRow,
+                      pages: Math.ceil(selectedCount / labelsPerRow),
+                    })}
                   </p>
                 ) : null}
                 <div className="flex gap-3 rounded-md border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900/60">
@@ -386,11 +477,13 @@ export function ActivationCodePrintFormDialog({
               className="mt-4 min-h-0 flex-1 overflow-y-auto pr-1 duration-200 data-[state=active]:animate-in data-[state=active]:fade-in-0 data-[state=active]:slide-in-from-bottom-1 motion-reduce:animate-none"
               value="preview"
             >
-              {layout && hasValidQrSettings ? (
+              {layout && hasValidThermalLayout && hasValidQrSettings ? (
                 <ActivationCodeLabelPreview
+                  columnGapMm={parsedColumnGapMm}
                   expiresAt={formatDate(batch.expiresAt, { locale })}
                   labelHeightMm={parsedLabelHeightMm}
                   labelWidthMm={parsedLabelWidthMm}
+                  labelsPerRow={labelsPerRow}
                   labelType={labelType}
                   printMode={printMode}
                   renderOptions={effectiveRenderOptions}
@@ -403,9 +496,11 @@ export function ActivationCodePrintFormDialog({
                   {t(
                     !layout
                       ? "printLayoutInvalid"
-                      : !hasValidQrColor
-                        ? "qrColorInvalid"
-                        : "qrSizeInvalid",
+                      : !hasValidThermalLayout
+                        ? "thermalLayoutInvalid"
+                        : !hasValidQrColor
+                          ? "qrColorInvalid"
+                          : "qrSizeInvalid",
                   )}
                 </p>
               )}
@@ -434,6 +529,7 @@ export function ActivationCodePrintFormDialog({
                 disabled={
                   requestMutation.isPending ||
                   !layout ||
+                  !hasValidThermalLayout ||
                   !hasValidRange ||
                   !hasValidQrSettings
                 }
