@@ -630,10 +630,12 @@ model ActivationCodePrintJob {
   idempotency_key  String                           @unique
   status           activation_code_print_job_status @default(QUEUED)
   progress_percent Int                              @default(0)
+  column_gap_mm    Float                            @default(0)
   from_index       Int
   to_index         Int
   label_width_mm   Float                            @default(45.7)
   label_height_mm  Float                            @default(16.9)
+  labels_per_row   Int                              @default(1)
   print_mode       activation_code_print_mode       @default(A4_SHEET)
   label_type       activation_label_type            @default(TEXT)
   template_version Int                              @default(1)

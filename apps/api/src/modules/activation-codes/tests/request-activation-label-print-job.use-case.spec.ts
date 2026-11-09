@@ -171,10 +171,12 @@ describe('RequestActivationLabelPrintJobUseCase', () => {
     );
     expect(jobs.create).toHaveBeenCalledWith({
       batchId: 'batch-id',
+      columnGapMm: 0,
       from: 1,
       idempotencyKey: 'activation-labels-v2-TEXT-A4_SHEET-batch-id-1-50-40x20',
       labelHeightMm: 20,
       labelWidthMm: 40,
+      labelsPerRow: 1,
       labelType: 'TEXT',
       printMode: 'A4_SHEET',
       renderOptions: {
@@ -220,6 +222,75 @@ describe('RequestActivationLabelPrintJobUseCase', () => {
         printMode: 'THERMAL_ROLL',
       }),
     );
+  });
+
+  it('persists a two-up thermal layout and scopes idempotency to it', async () => {
+    jobs.findByIdempotencyKey.mockResolvedValue(null);
+    jobs.create.mockResolvedValue({ id: 'two-up-job-id' });
+    jobs.markQueued.mockResolvedValue({
+      id: 'two-up-job-id',
+      status: 'QUEUED',
+    });
+    queue.enqueue.mockResolvedValue({ id: 'two-up-bull-job-id' });
+
+    await useCase.execute({
+      batchId: 'batch-id',
+      columnGapMm: 1.5,
+      labelHeightMm: 22,
+      labelWidthMm: 35,
+      labelsPerRow: 2,
+      printMode: 'THERMAL_ROLL',
+      requestedById: 'admin-id',
+    });
+
+    expect(jobs.findByIdempotencyKey).toHaveBeenCalledWith(
+      'activation-labels-v2-TEXT-THERMAL_ROLL-batch-id-1-50-35x22-2up-1.5gap',
+    );
+    expect(jobs.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        columnGapMm: 1.5,
+        idempotencyKey:
+          'activation-labels-v2-TEXT-THERMAL_ROLL-batch-id-1-50-35x22-2up-1.5gap',
+        labelsPerRow: 2,
+      }),
+    );
+  });
+
+  it.each([
+    {
+      columnGapMm: 0,
+      labelHeightMm: 22,
+      labelWidthMm: 35,
+      labelsPerRow: 2,
+      printMode: 'A4_SHEET',
+    },
+    {
+      columnGapMm: -1,
+      labelHeightMm: 22,
+      labelWidthMm: 35,
+      labelsPerRow: 2,
+      printMode: 'THERMAL_ROLL',
+    },
+    {
+      columnGapMm: 1,
+      labelHeightMm: 22,
+      labelWidthMm: 100,
+      labelsPerRow: 2,
+      printMode: 'THERMAL_ROLL',
+    },
+  ])('rejects an invalid thermal row layout %#', async (input) => {
+    await expect(
+      useCase.execute({
+        batchId: 'batch-id',
+        requestedById: 'admin-id',
+        ...input,
+      } as never),
+    ).rejects.toMatchObject({
+      code: 'ACTIVATION_LABEL_THERMAL_LAYOUT_INVALID',
+    });
+
+    expect(jobs.create).not.toHaveBeenCalled();
+    expect(queue.enqueue).not.toHaveBeenCalled();
   });
 
   it('rejects an unsupported print mode before creating a job', async () => {

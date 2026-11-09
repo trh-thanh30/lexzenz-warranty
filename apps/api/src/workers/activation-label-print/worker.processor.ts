@@ -12,6 +12,10 @@ import { ASSET_ACCESS_TYPE } from '@/modules/assets/types/assets.types';
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
+import {
+  DEFAULT_ACTIVATION_LABEL_COLUMN_GAP_MM,
+  DEFAULT_ACTIVATION_LABELS_PER_ROW,
+} from '@repo/shared/constants';
 import { Job } from 'bullmq';
 import { Readable } from 'node:stream';
 
@@ -44,9 +48,13 @@ export class ActivationLabelPrintProcessor extends WorkerHost {
         );
       }
       const result = await this.renderer.execute(printJob.batch_id, {
+        columnGapMm:
+          printJob.column_gap_mm ?? DEFAULT_ACTIVATION_LABEL_COLUMN_GAP_MM,
         from: printJob.from_index,
         labelHeightMm: printJob.label_height_mm,
         labelWidthMm: printJob.label_width_mm,
+        labelsPerRow:
+          printJob.labels_per_row ?? DEFAULT_ACTIVATION_LABELS_PER_ROW,
         labelType: printJob.label_type,
         printMode: printJob.print_mode,
         renderOptions: resolveStoredActivationQrLabelRenderOptions(

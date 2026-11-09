@@ -8,10 +8,12 @@ describe('ActivationLabelPrintProcessor', () => {
       findById: jest.fn().mockResolvedValue({
         id: 'print-job-id',
         batch_id: 'batch-id',
+        column_gap_mm: 1.5,
         from_index: 1,
         label_height_mm: 20,
         label_type: 'QR',
         label_width_mm: 40,
+        labels_per_row: 2,
         print_mode: 'THERMAL_ROLL',
         render_options: {
           foregroundColor: '#B91C1C',
@@ -64,9 +66,11 @@ describe('ActivationLabelPrintProcessor', () => {
       'batch-id',
       expect.objectContaining({
         from: 1,
+        columnGapMm: 1.5,
         labelHeightMm: 20,
         labelType: 'QR',
         labelWidthMm: 40,
+        labelsPerRow: 2,
         printMode: 'THERMAL_ROLL',
         renderOptions: {
           foregroundColor: '#000000',

@@ -17,11 +17,14 @@ import type {
 import {
   ACTIVATION_LABEL_PRINT_MODES,
   ACTIVATION_LABEL_TYPES,
+  DEFAULT_ACTIVATION_LABEL_COLUMN_GAP_MM,
   DEFAULT_ACTIVATION_LABEL_HEIGHT_MM,
   DEFAULT_ACTIVATION_LABEL_WIDTH_MM,
+  DEFAULT_ACTIVATION_LABELS_PER_ROW,
 } from '@repo/shared/constants';
 import {
   isActivationLabelSizeValid,
+  isActivationLabelThermalLayoutValid,
   isActivationQrSizeValid,
 } from '@repo/shared/utils';
 
@@ -37,9 +40,11 @@ export class RequestActivationLabelPrintJobUseCase {
 
   async execute(input: {
     batchId: string;
+    columnGapMm?: number;
     from?: number;
     labelHeightMm?: number;
     labelWidthMm?: number;
+    labelsPerRow?: number;
     labelType?: ActivationLabelType;
     printMode?: ActivationLabelPrintMode;
     renderOptions?: ActivationQrLabelRenderOptionsInput;
@@ -57,6 +62,10 @@ export class RequestActivationLabelPrintJobUseCase {
       input.labelWidthMm ?? DEFAULT_ACTIVATION_LABEL_WIDTH_MM;
     const printMode = input.printMode ?? 'A4_SHEET';
     const labelType = input.labelType ?? 'TEXT';
+    const labelsPerRow =
+      input.labelsPerRow ?? DEFAULT_ACTIVATION_LABELS_PER_ROW;
+    const columnGapMm =
+      input.columnGapMm ?? DEFAULT_ACTIVATION_LABEL_COLUMN_GAP_MM;
     if (
       !Number.isInteger(from) ||
       !Number.isInteger(to) ||
@@ -90,6 +99,22 @@ export class RequestActivationLabelPrintJobUseCase {
         'ACTIVATION_LABEL_SIZE_INVALID',
       );
     }
+    const hasDefaultThermalLayout =
+      labelsPerRow === DEFAULT_ACTIVATION_LABELS_PER_ROW &&
+      columnGapMm === DEFAULT_ACTIVATION_LABEL_COLUMN_GAP_MM;
+    if (
+      (printMode !== 'THERMAL_ROLL' && !hasDefaultThermalLayout) ||
+      !isActivationLabelThermalLayoutValid({
+        columnGapMm,
+        labelWidthMm,
+        labelsPerRow,
+      })
+    ) {
+      throw new BadRequestError(
+        'Activation label thermal layout is invalid',
+        'ACTIVATION_LABEL_THERMAL_LAYOUT_INVALID',
+      );
+    }
 
     const boundedTo = Math.min(to, batch.codes.length);
     const renderOptions = resolveActivationQrLabelRenderOptions(
@@ -117,7 +142,11 @@ export class RequestActivationLabelPrintJobUseCase {
       labelType === 'QR'
         ? `-${createActivationQrLabelRenderOptionsFingerprint(renderOptions)}`
         : '';
-    const idempotencyKey = `activation-labels-v${this.config.printTemplateVersion}-${labelType}-${printMode}-${input.batchId}-${from}-${boundedTo}-${labelWidthMm}x${labelHeightMm}${renderOptionsSuffix}`;
+    const thermalLayoutSuffix =
+      printMode === 'THERMAL_ROLL' && !hasDefaultThermalLayout
+        ? `-${labelsPerRow}up-${columnGapMm}gap`
+        : '';
+    const idempotencyKey = `activation-labels-v${this.config.printTemplateVersion}-${labelType}-${printMode}-${input.batchId}-${from}-${boundedTo}-${labelWidthMm}x${labelHeightMm}${thermalLayoutSuffix}${renderOptionsSuffix}`;
     const existing = await this.jobs.findByIdempotencyKey(idempotencyKey);
     if (existing) {
       if (existing.status === 'COMPLETED') return existing;
@@ -137,10 +166,12 @@ export class RequestActivationLabelPrintJobUseCase {
     try {
       job = await this.jobs.create({
         batchId: input.batchId,
+        columnGapMm,
         from,
         idempotencyKey,
         labelHeightMm,
         labelWidthMm,
+        labelsPerRow,
         labelType,
         printMode,
         renderOptions,

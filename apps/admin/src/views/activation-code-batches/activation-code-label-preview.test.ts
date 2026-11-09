@@ -23,6 +23,8 @@ test("print dialog renders a visual label preview from the selected settings", (
   assert.match(dialogSource, /labelWidthMm=\{parsedLabelWidthMm\}/);
   assert.match(dialogSource, /labelType=\{labelType\}/);
   assert.match(dialogSource, /printMode=\{printMode\}/);
+  assert.match(dialogSource, /columnGapMm=\{parsedColumnGapMm\}/);
+  assert.match(dialogSource, /labelsPerRow=\{labelsPerRow\}/);
   assert.match(dialogSource, /renderOptions=\{effectiveRenderOptions\}/);
 });
 
@@ -41,8 +43,14 @@ test("label preview uses sample data and preserves the selected aspect ratio", (
   assert.match(previewSource, /renderOptions\.showExpiryDate/);
   assert.match(previewSource, /renderOptions\.showScanInstruction/);
   assert.match(previewSource, /resolveActivationLabelContentLayout/);
+  assert.match(previewSource, /resolveActivationLabelThermalRowWidth/);
+  assert.match(previewSource, /previewLabelsPerRow/);
+  assert.match(previewSource, /columnGapMm/);
+  assert.match(previewSource, /labelsPerRow/);
   assert.match(previewSource, /resolveQrCodeFontSizePt/);
   assert.match(previewSource, /qrSizeMm: renderOptions\.qrSizeMm/);
+  assert.match(previewSource, /\{!isQr \? \(/);
+  assert.match(previewSource, /\{t\("printPreviewCodeLabel"\)\}/);
   assert.doesNotMatch(previewSource, /<b\s+className="truncate/);
   assert.doesNotMatch(previewSource, /activationCodesService/);
 });

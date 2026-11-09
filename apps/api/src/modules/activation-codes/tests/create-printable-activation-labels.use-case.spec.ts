@@ -226,6 +226,46 @@ describe('CreatePrintableActivationLabelsUseCase', () => {
     expect(html.match(/class="sheet"/g) ?? []).toHaveLength(2);
   });
 
+  it('renders two thermal labels on each physical page', async () => {
+    const repository = {
+      findWithCodes: jest.fn().mockResolvedValue({
+        batch_code: 'ACB',
+        expires_at: new Date('2027-02-28T00:00:00Z'),
+        codes: [
+          { code_ciphertext: 'cipher-1' },
+          { code_ciphertext: 'cipher-2' },
+          { code_ciphertext: 'cipher-3' },
+        ],
+      }),
+    } as unknown as ActivationCodeBatchesRepository;
+    const pdfRenderer = {
+      createPdf: jest.fn().mockResolvedValue(Buffer.from('%PDF-test')),
+    } as unknown as HtmlPdfRendererService;
+
+    await new CreatePrintableActivationLabelsUseCase(
+      repository,
+      {
+        decrypt: jest.fn((value: string) => value.replace('cipher-', 'SP-')),
+      } as never,
+      pdfRenderer,
+      {
+        createSvg: jest.fn().mockResolvedValue('<svg></svg>'),
+      } as never,
+    ).execute('batch-id', {
+      columnGapMm: 2,
+      labelHeightMm: 22,
+      labelsPerRow: 2,
+      labelType: 'QR',
+      labelWidthMm: 35,
+      printMode: 'THERMAL_ROLL',
+    });
+
+    const html = (pdfRenderer.createPdf as jest.Mock).mock.calls[0][0];
+    expect(html).toContain('@page{size:72mm 22mm;margin:0}');
+    expect(html.match(/class="sheet"/g) ?? []).toHaveLength(2);
+    expect(html.match(/class="label label--/g) ?? []).toHaveLength(3);
+  });
+
   it('does not generate QR images for the legacy text label type', async () => {
     const repository = {
       findWithCodes: jest.fn().mockResolvedValue({

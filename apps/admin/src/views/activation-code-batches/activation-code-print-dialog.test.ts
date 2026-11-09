@@ -17,6 +17,17 @@ const qrSettingsSource = readFileSync(
   ),
   "utf8",
 );
+const thermalLayoutSource = readFileSync(
+  new URL(
+    "./components/activation-code-thermal-layout-settings.tsx",
+    import.meta.url,
+  ),
+  "utf8",
+);
+const constantsSource = readFileSync(
+  new URL("./activation-code-batches.constants.ts", import.meta.url),
+  "utf8",
+);
 const tableSource = readFileSync(
   new URL("./components/activation-code-batches-table.tsx", import.meta.url),
   "utf8",
@@ -50,6 +61,37 @@ test("print dialog lets the operator choose A4 or thermal output", () => {
   assert.match(dialogSource, /printThermalPreview/);
   assert.match(dialogSource, /if \(open\) resetForm\(\)/);
   assert.match(dialogSource, /setPrintMode\("A4_SHEET"\)/);
+});
+
+test("thermal print settings support one or two labels per row", () => {
+  assert.match(constantsSource, /DEFAULT_ADMIN_THERMAL_LABELS_PER_ROW = 2/);
+  assert.match(constantsSource, /DEFAULT_ADMIN_THERMAL_LABEL_WIDTH_MM = 35/);
+  assert.match(constantsSource, /DEFAULT_ADMIN_THERMAL_LABEL_HEIGHT_MM = 22/);
+  assert.match(dialogSource, /DEFAULT_ADMIN_THERMAL_LABELS_PER_ROW/);
+  assert.match(dialogSource, /DEFAULT_ACTIVATION_LABELS_PER_ROW/);
+  assert.match(dialogSource, /DEFAULT_ACTIVATION_LABEL_COLUMN_GAP_MM/);
+  assert.match(thermalLayoutSource, /MAX_ACTIVATION_LABEL_COLUMN_GAP_MM/);
+  assert.match(dialogSource, /isActivationLabelThermalLayoutValid/);
+  assert.match(dialogSource, /labelsPerRow/);
+  assert.match(dialogSource, /columnGapMm/);
+  assert.match(thermalLayoutSource, /value="1"/);
+  assert.match(thermalLayoutSource, /value="2"/);
+  assert.match(dialogSource, /printMode === "THERMAL_ROLL"/);
+  assert.match(thermalLayoutSource, /labelsPerRow === 2/);
+  assert.match(dialogSource, /!hasValidThermalLayout/);
+  assert.match(dialogSource, /handlePrintModeChange/);
+  assert.match(
+    dialogSource,
+    /setLabelWidthMm\(String\(DEFAULT_ADMIN_THERMAL_LABEL_WIDTH_MM\)\)/,
+  );
+  assert.match(
+    dialogSource,
+    /setLabelHeightMm\(String\(DEFAULT_ADMIN_THERMAL_LABEL_HEIGHT_MM\)\)/,
+  );
+  assert.ok(
+    thermalLayoutSource.indexOf('value="2"') <
+      thermalLayoutSource.indexOf('value="1"'),
+  );
 });
 
 test("batch actions expose separate text and QR print dialogs", () => {
@@ -99,6 +141,14 @@ test("both print forms can restore every field to its defaults", () => {
   assert.match(dialogSource, /setFrom\("1"\)/);
   assert.match(dialogSource, /setTo\(String\(batch\.quantity\)\)/);
   assert.match(dialogSource, /setPrintMode\("A4_SHEET"\)/);
+  assert.match(
+    dialogSource,
+    /setLabelsPerRow\(DEFAULT_ADMIN_THERMAL_LABELS_PER_ROW\)/,
+  );
+  assert.match(
+    dialogSource,
+    /setColumnGapMm\(String\(DEFAULT_ACTIVATION_LABEL_COLUMN_GAP_MM\)\)/,
+  );
   assert.match(dialogSource, /DEFAULT_ACTIVATION_LABEL_WIDTH_MM/);
   assert.match(dialogSource, /DEFAULT_ACTIVATION_LABEL_HEIGHT_MM/);
   assert.match(dialogSource, /DEFAULT_ACTIVATION_QR_LABEL_RENDER_OPTIONS/);
@@ -152,6 +202,13 @@ test("print layout controls are translated", () => {
       "printModeThermalDescription",
       "printRangeInvalid",
       "printThermalPreview",
+      "thermalLayoutTitle",
+      "thermalLayoutDescription",
+      "thermalOneLabelPerRow",
+      "thermalTwoLabelsPerRow",
+      "thermalColumnGap",
+      "thermalPageSize",
+      "thermalLayoutInvalid",
       "printScaleGuidance",
       "printThermalDriverGuidance",
       "qrPrintAction",
