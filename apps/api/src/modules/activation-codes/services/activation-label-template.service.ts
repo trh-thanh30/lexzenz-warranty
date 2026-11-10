@@ -10,6 +10,7 @@ import {
   DEFAULT_ACTIVATION_LABEL_HEIGHT_MM,
   DEFAULT_ACTIVATION_LABEL_WIDTH_MM,
   DEFAULT_ACTIVATION_LABELS_PER_ROW,
+  DEFAULT_ACTIVATION_THERMAL_QR_HORIZONTAL_PADDING_MM,
 } from '@repo/shared/constants';
 import {
   resolveActivationLabelContentLayout,
@@ -73,8 +74,13 @@ export class ActivationLabelTemplateService {
       renderOptions.showActivationCode ||
       renderOptions.showExpiryDate ||
       renderOptions.showScanInstruction;
+    const horizontalPaddingMm =
+      isThermal && labelType === 'QR'
+        ? DEFAULT_ACTIVATION_THERMAL_QR_HORIZONTAL_PADDING_MM
+        : undefined;
     const layout = resolveTemplateLayout(options, {
       hasCopy: hasQrCopy,
+      horizontalPaddingMm,
       qrSizeMm: renderOptions.qrSizeMm,
     });
     const labelsPerPage = isThermal ? labelsPerRow : layout.labelsPerPage;
@@ -102,7 +108,11 @@ export class ActivationLabelTemplateService {
 
 function resolveTemplateLayout(
   options: ActivationLabelRenderOptions,
-  qrOptions: { hasCopy: boolean; qrSizeMm: number | null },
+  qrOptions: {
+    hasCopy: boolean;
+    horizontalPaddingMm?: number;
+    qrSizeMm: number | null;
+  },
 ): ActivationLabelTemplateLayout {
   return resolveActivationLabelContentLayout(options, qrOptions);
 }
@@ -177,11 +187,11 @@ function buildTemplateStyles(
     .label-qr svg{display:block;width:100%;height:100%}
     .label-copy{min-width:0;display:flex;flex:1;flex-direction:column;justify-content:center;overflow:hidden}
     .label-copy strong{font-size:5.5pt;white-space:normal;line-height:1.1}
-    .label-copy b{font-size:7pt;letter-spacing:.15px;margin:.6mm 0;white-space:nowrap}
-    .label-copy small{font-size:4.8pt;color:#444;white-space:nowrap}
+    .label-copy b{font-size:7pt;letter-spacing:.15px;margin:.6mm 0;white-space:normal;line-height:1.05}
+    .label-copy small{font-size:4.8pt;color:#444;white-space:normal;line-height:1.1}
     .label--text .label-copy strong{font-size:7pt}
     .label--text .label-copy b{font-family:"Open Sans",Arial,sans-serif;letter-spacing:0;margin:.8mm 0;white-space:nowrap}
-    .label--text .label-copy small{font-size:5pt}
+    .label--text .label-copy small{font-size:5pt;white-space:nowrap}
     .label-guide{margin-bottom:.3mm}
   `;
 }
@@ -193,10 +203,18 @@ function renderLabel(
   codeWidthMm: number,
   renderOptions: ActivationQrLabelRenderOptions,
 ) {
+  const qrCodeParts = splitQrActivationCode(label.code);
+  const codeWidthReference =
+    labelType === 'QR'
+      ? qrCodeParts.reduce(
+          (longest, part) => (part.length > longest.length ? part : longest),
+          '',
+        )
+      : label.code;
   const codeFontSizePt =
     labelType === 'TEXT'
-      ? resolveTextCodeFontSizePt(label.code, codeWidthMm)
-      : resolveQrCodeFontSizePt(label.code, codeWidthMm);
+      ? resolveTextCodeFontSizePt(codeWidthReference, codeWidthMm)
+      : resolveQrCodeFontSizePt(codeWidthReference, codeWidthMm);
   const codeStyle = ` style="font-size:${codeFontSizePt}pt"`;
   const fitAttributes =
     labelType === 'QR' ? ' data-fit-text data-min-font-size="4"' : '';
@@ -208,7 +226,7 @@ function renderLabel(
   const copyContent = [
     labelType === 'TEXT' ? '<strong>Mã kích hoạt bảo hành</strong>' : '',
     showActivationCode
-      ? `<b${fitAttributes}${codeStyle}>${escapeHtml(label.code)}</b>`
+      ? `<b${fitAttributes}${codeStyle}>${renderActivationCode(label.code, labelType, qrCodeParts)}</b>`
       : '',
     showScanInstruction
       ? '<small class="label-guide">Quét QR để kích hoạt</small>'
@@ -223,6 +241,20 @@ function renderLabel(
     return `<article class="label ${qrClassName}"><div class="label-qr">${label.qrSvg ?? ''}</div>${copy}</article>`;
   }
   return `<article class="label label--text">${copy}</article>`;
+}
+
+function splitQrActivationCode(code: string) {
+  const midpoint = Math.ceil(code.length / 2);
+  return [code.slice(0, midpoint), code.slice(midpoint)].filter(Boolean);
+}
+
+function renderActivationCode(
+  code: string,
+  labelType: ActivationLabelType,
+  qrCodeParts: string[],
+) {
+  if (labelType === 'TEXT') return escapeHtml(code);
+  return qrCodeParts.map(escapeHtml).join('<wbr>');
 }
 
 function escapeHtml(value: string) {

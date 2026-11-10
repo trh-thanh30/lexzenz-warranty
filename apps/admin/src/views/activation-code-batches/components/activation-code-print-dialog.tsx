@@ -20,6 +20,8 @@ import {
   MIN_ACTIVATION_LABEL_HEIGHT_MM,
   MIN_ACTIVATION_LABEL_WIDTH_MM,
   DEFAULT_ACTIVATION_QR_LABEL_RENDER_OPTIONS,
+  DEFAULT_ACTIVATION_THERMAL_QR_HORIZONTAL_PADDING_MM,
+  DEFAULT_ACTIVATION_THERMAL_QR_SIZE_MM,
 } from "@repo/shared/constants";
 import {
   isActivationQrForegroundColorValid,
@@ -134,11 +136,19 @@ export function ActivationCodePrintFormDialog({
       setLabelHeightMm(String(DEFAULT_ADMIN_THERMAL_LABEL_HEIGHT_MM));
       setLabelsPerRow(DEFAULT_ADMIN_THERMAL_LABELS_PER_ROW);
       setColumnGapMm(String(DEFAULT_ACTIVATION_LABEL_COLUMN_GAP_MM));
+      setQrRenderOptions((current) => ({
+        ...current,
+        qrSizeMm:
+          labelType === "QR"
+            ? DEFAULT_ACTIVATION_THERMAL_QR_SIZE_MM
+            : current.qrSizeMm,
+      }));
       return;
     }
 
     setLabelWidthMm(String(DEFAULT_ACTIVATION_LABEL_WIDTH_MM));
     setLabelHeightMm(String(DEFAULT_ACTIVATION_LABEL_HEIGHT_MM));
+    setQrRenderOptions((current) => ({ ...current, qrSizeMm: null }));
   };
 
   const parsedLabelWidthMm = Number(labelWidthMm);
@@ -194,7 +204,15 @@ export function ActivationCodePrintFormDialog({
         labelHeightMm: DEFAULT_ACTIVATION_LABEL_HEIGHT_MM,
         labelWidthMm: DEFAULT_ACTIVATION_LABEL_WIDTH_MM,
       };
-  const qrSizeRange = resolveActivationQrSizeRange(qrLabelSize, hasQrCopy);
+  const thermalQrHorizontalPaddingMm =
+    printMode === "THERMAL_ROLL"
+      ? DEFAULT_ACTIVATION_THERMAL_QR_HORIZONTAL_PADDING_MM
+      : undefined;
+  const qrSizeRange = resolveActivationQrSizeRange(
+    qrLabelSize,
+    hasQrCopy,
+    thermalQrHorizontalPaddingMm,
+  );
   const hasValidQrSize =
     labelType !== "QR" ||
     (hasValidLabelSize &&
@@ -202,6 +220,7 @@ export function ActivationCodePrintFormDialog({
         effectiveRenderOptions.qrSizeMm,
         qrLabelSize,
         hasQrCopy,
+        thermalQrHorizontalPaddingMm,
       ));
   const hasValidQrColor =
     labelType !== "QR" ||
