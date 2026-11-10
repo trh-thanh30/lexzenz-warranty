@@ -91,7 +91,7 @@ describe('ActivationLabelTemplateService', () => {
     expect(html).toContain('data-code="SP-ABCDEF1234567890"');
     expect(html).not.toContain('Mã kích hoạt bảo hành');
     expect(html).toMatch(
-      /<b data-fit-text data-min-font-size="4" style="font-size:[\d.]+pt">SP-ABCDEF1234567890<\/b>/,
+      /<b data-fit-text data-min-font-size="4" style="font-size:[\d.]+pt">SP-ABCDEF1<wbr>234567890<\/b>/,
     );
     expect(html).toContain('Quét QR để kích hoạt');
     expect(html).toContain('Kích hoạt trước 28/2/27');
@@ -109,6 +109,37 @@ describe('ActivationLabelTemplateService', () => {
 
     expect(html).not.toContain('<strong>Mã kích hoạt bảo hành</strong>');
     expect(html).toContain('<b data-fit-text');
+  });
+
+  it('uses compact horizontal padding for a 17.2 mm thermal QR', () => {
+    const html = service.render(
+      batch,
+      [
+        {
+          code: 'SP-ABCDEF1234567890',
+          qrSvg: '<svg viewBox="0 0 53 53"></svg>',
+        },
+      ],
+      {
+        labelHeightMm: 22,
+        labelType: 'QR',
+        labelWidthMm: 35,
+        printMode: 'THERMAL_ROLL',
+        renderOptions: {
+          foregroundColor: '#000000',
+          qrSizeMm: 17.2,
+          qrStyle: 'SQUARE',
+          showActivationCode: true,
+          showExpiryDate: true,
+          showScanInstruction: true,
+        },
+      },
+    );
+
+    expect(html).toContain('padding:2mm 1mm');
+    expect(html).toContain(
+      'grid-template-columns:17.2mm minmax(0,1fr);column-gap:0.8mm',
+    );
   });
 
   it('escapes human-readable activation codes', () => {
@@ -198,7 +229,7 @@ describe('ActivationLabelTemplateService', () => {
     expect(compactHtml).toContain('<b style="font-size:4.2pt">');
   });
 
-  it('keeps long QR-label codes visible without changing the normal typography', () => {
+  it('keeps long QR-label codes readable with a safe wrap opportunity', () => {
     const commonCodeHtml = service.render(
       batch,
       [
@@ -232,10 +263,10 @@ describe('ActivationLabelTemplateService', () => {
       'grid-template-columns:11mm minmax(0,1fr);column-gap:0.8mm',
     );
     expect(commonCodeHtml).toContain(
-      '<b data-fit-text data-min-font-size="4" style="font-size:7pt">SP-D9RD35H8L2PXA</b>',
+      '<b data-fit-text data-min-font-size="4" style="font-size:7pt">SP-D9RD3<wbr>5H8L2PXA</b>',
     );
     expect(wideCodeHtml).toContain(
-      '<b data-fit-text data-min-font-size="4" style="font-size:4.3pt">SP-WWWWWWWWWWWWWWWW</b>',
+      '<b data-fit-text data-min-font-size="4" style="font-size:7pt">SP-WWWWWWW<wbr>WWWWWWWWW</b>',
     );
   });
 

@@ -21,6 +21,7 @@ import {
   DEFAULT_ACTIVATION_LABEL_HEIGHT_MM,
   DEFAULT_ACTIVATION_LABEL_WIDTH_MM,
   DEFAULT_ACTIVATION_LABELS_PER_ROW,
+  DEFAULT_ACTIVATION_THERMAL_QR_HORIZONTAL_PADDING_MM,
 } from '@repo/shared/constants';
 import {
   isActivationLabelSizeValid,
@@ -131,6 +132,9 @@ export class RequestActivationLabelPrintJobUseCase {
         renderOptions.qrSizeMm,
         { labelHeightMm, labelWidthMm },
         hasQrCopy,
+        printMode === 'THERMAL_ROLL'
+          ? DEFAULT_ACTIVATION_THERMAL_QR_HORIZONTAL_PADDING_MM
+          : undefined,
       )
     ) {
       throw new BadRequestError(

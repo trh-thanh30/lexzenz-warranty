@@ -43,6 +43,7 @@ export type ActivationLabelContentLayout = ActivationLabelLayout & {
 
 export type ActivationQrContentOptions = {
   hasCopy?: boolean;
+  horizontalPaddingMm?: number;
   qrSizeMm?: number | null;
 };
 
@@ -124,7 +125,7 @@ export function resolveActivationLabelContentLayout(
 ): ActivationLabelContentLayout {
   const layout = resolveActivationLabelLayout(size);
   const horizontalPaddingMm = roundToTenths(
-    Math.min(3, layout.labelWidthMm * 0.07),
+    options.horizontalPaddingMm ?? Math.min(3, layout.labelWidthMm * 0.07),
   );
   const verticalPaddingMm = roundToTenths(
     Math.min(2, layout.labelHeightMm * 0.12),
@@ -156,8 +157,12 @@ export function resolveActivationLabelContentLayout(
 export function resolveActivationQrSizeRange(
   size: ActivationLabelSize,
   hasCopy = true,
+  horizontalPaddingMm?: number,
 ) {
-  const layout = resolveActivationLabelContentLayout(size, { hasCopy });
+  const layout = resolveActivationLabelContentLayout(size, {
+    hasCopy,
+    horizontalPaddingMm,
+  });
   const max = roundToTenths(
     Math.min(
       layout.innerHeightMm,
@@ -168,7 +173,9 @@ export function resolveActivationQrSizeRange(
   );
 
   return {
-    automatic: resolveActivationLabelContentLayout(size).qrSizeMm,
+    automatic: resolveActivationLabelContentLayout(size, {
+      horizontalPaddingMm,
+    }).qrSizeMm,
     max,
     min: MIN_ACTIVATION_QR_SIZE_MM,
   };
@@ -178,9 +185,14 @@ export function isActivationQrSizeValid(
   qrSizeMm: number | null,
   size: ActivationLabelSize,
   hasCopy = true,
+  horizontalPaddingMm?: number,
 ) {
   if (qrSizeMm === null) return true;
-  const range = resolveActivationQrSizeRange(size, hasCopy);
+  const range = resolveActivationQrSizeRange(
+    size,
+    hasCopy,
+    horizontalPaddingMm,
+  );
   return (
     Number.isFinite(qrSizeMm) && qrSizeMm >= range.min && qrSizeMm <= range.max
   );

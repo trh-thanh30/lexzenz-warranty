@@ -43,6 +43,10 @@ test("label preview uses sample data and preserves the selected aspect ratio", (
   assert.match(previewSource, /renderOptions\.showExpiryDate/);
   assert.match(previewSource, /renderOptions\.showScanInstruction/);
   assert.match(previewSource, /resolveActivationLabelContentLayout/);
+  assert.match(
+    previewSource,
+    /DEFAULT_ACTIVATION_THERMAL_QR_HORIZONTAL_PADDING_MM/,
+  );
   assert.match(previewSource, /resolveActivationLabelThermalRowWidth/);
   assert.match(previewSource, /previewLabelsPerRow/);
   assert.match(previewSource, /columnGapMm/);

@@ -9,6 +9,7 @@ import {
   DEFAULT_ACTIVATION_LABEL_COLUMN_GAP_MM,
   DEFAULT_ACTIVATION_LABELS_PER_ROW,
   DEFAULT_ACTIVATION_QR_LABEL_RENDER_OPTIONS,
+  DEFAULT_ACTIVATION_THERMAL_QR_HORIZONTAL_PADDING_MM,
 } from "@repo/shared/constants";
 import {
   resolveActivationLabelContentLayout,
@@ -72,6 +73,11 @@ export function ActivationCodeLabelPreview({
   const showScanInstruction = isQr && renderOptions.showScanInstruction;
   const hasVisibleCopy =
     showActivationCode || showExpiryDate || showScanInstruction;
+  const qrCodeParts = splitPreviewActivationCode(SAMPLE_ACTIVATION_CODE);
+  const qrCodeWidthReference = qrCodeParts.reduce(
+    (longest, part) => (part.length > longest.length ? part : longest),
+    "",
+  );
   const {
     contentGapMm,
     horizontalPaddingMm,
@@ -85,16 +91,23 @@ export function ActivationCodeLabelPreview({
     },
     {
       hasCopy: hasVisibleCopy,
+      horizontalPaddingMm:
+        !isA4 && isQr
+          ? DEFAULT_ACTIVATION_THERMAL_QR_HORIZONTAL_PADDING_MM
+          : undefined,
       qrSizeMm: renderOptions.qrSizeMm,
     },
   );
   const qrSize = Math.round(qrSizeMm * scale);
-  const previewPaddingX = Math.max(8, Math.round(horizontalPaddingMm * scale));
+  const previewPaddingX = Math.max(
+    isA4 ? 8 : 4,
+    Math.round(horizontalPaddingMm * scale),
+  );
   const previewPaddingY = Math.max(6, Math.round(verticalPaddingMm * scale));
   const baseQrCodeFontSizePx = Math.max(9, Math.min(16, scale * 1.15));
   const qrCodeFontSizePx =
     baseQrCodeFontSizePx *
-    (resolveQrCodeFontSizePt(SAMPLE_ACTIVATION_CODE, qrCopyWidthMm) /
+    (resolveQrCodeFontSizePt(qrCodeWidthReference, qrCopyWidthMm) /
       QR_CODE_MAX_FONT_SIZE_PT);
   const previewTitle = t(isQr ? "printPreviewTitle" : "textPrintPreviewTitle");
 
@@ -188,14 +201,26 @@ export function ActivationCodeLabelPreview({
                     ) : null}
                     {showActivationCode ? (
                       <b
-                        className="whitespace-nowrap leading-tight tracking-wide"
+                        className={
+                          isQr
+                            ? "whitespace-normal leading-[1.05] tracking-wide"
+                            : "whitespace-nowrap leading-tight tracking-wide"
+                        }
                         style={{
                           fontSize: isQr
                             ? qrCodeFontSizePx
                             : Math.max(9, Math.min(19, scale * 1.35)),
                         }}
                       >
-                        {SAMPLE_ACTIVATION_CODE}
+                        {isQr ? (
+                          <>
+                            {qrCodeParts[0]}
+                            <wbr />
+                            {qrCodeParts[1]}
+                          </>
+                        ) : (
+                          SAMPLE_ACTIVATION_CODE
+                        )}
                       </b>
                     ) : null}
                     {showScanInstruction ? (
@@ -234,6 +259,11 @@ export function ActivationCodeLabelPreview({
       </figure>
     </section>
   );
+}
+
+function splitPreviewActivationCode(code: string) {
+  const midpoint = Math.ceil(code.length / 2);
+  return [code.slice(0, midpoint), code.slice(midpoint)];
 }
 
 function SampleQrCode({

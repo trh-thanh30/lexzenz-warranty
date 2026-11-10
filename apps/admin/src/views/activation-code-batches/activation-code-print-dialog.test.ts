@@ -67,6 +67,7 @@ test("thermal print settings support one or two labels per row", () => {
   assert.match(constantsSource, /DEFAULT_ADMIN_THERMAL_LABELS_PER_ROW = 2/);
   assert.match(constantsSource, /DEFAULT_ADMIN_THERMAL_LABEL_WIDTH_MM = 35/);
   assert.match(constantsSource, /DEFAULT_ADMIN_THERMAL_LABEL_HEIGHT_MM = 22/);
+  assert.match(dialogSource, /DEFAULT_ACTIVATION_THERMAL_QR_SIZE_MM/);
   assert.match(dialogSource, /DEFAULT_ADMIN_THERMAL_LABELS_PER_ROW/);
   assert.match(dialogSource, /DEFAULT_ACTIVATION_LABELS_PER_ROW/);
   assert.match(dialogSource, /DEFAULT_ACTIVATION_LABEL_COLUMN_GAP_MM/);
@@ -87,6 +88,10 @@ test("thermal print settings support one or two labels per row", () => {
   assert.match(
     dialogSource,
     /setLabelHeightMm\(String\(DEFAULT_ADMIN_THERMAL_LABEL_HEIGHT_MM\)\)/,
+  );
+  assert.match(
+    dialogSource,
+    /qrSizeMm:\s*labelType === "QR"\s*\? DEFAULT_ACTIVATION_THERMAL_QR_SIZE_MM/,
   );
   assert.ok(
     thermalLayoutSource.indexOf('value="2"') <
