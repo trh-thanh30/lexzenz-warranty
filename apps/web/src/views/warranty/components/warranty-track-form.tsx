@@ -81,7 +81,7 @@ export function WarrantyTrackForm({
                     aria-label={t("form.trackingCodeLabel")}
                     autoComplete="off"
                     className={cn(
-                      "h-12 rounded-md border-border-gray bg-white pl-12 text-base uppercase aria-invalid:border-premium-red",
+                      "h-12 rounded-md border-border-gray bg-white pl-12 text-sm uppercase aria-invalid:border-premium-red md:text-base",
                       formControlFocusClassName,
                     )}
                     disabled={isPending}

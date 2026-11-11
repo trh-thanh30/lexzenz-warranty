@@ -157,7 +157,7 @@ export function WarrantyClaimRequestForm({
                 <FormControl>
                   <Input
                     autoComplete="name"
-                    className={`h-12 rounded-md border-border-gray bg-white ${formControlFocusClassName}`}
+                    className={`h-12 rounded-md border-border-gray bg-white text-sm md:text-base ${formControlFocusClassName}`}
                     maxLength={255}
                     placeholder={t("fields.customerName.placeholder")}
                     {...field}
@@ -179,7 +179,7 @@ export function WarrantyClaimRequestForm({
                 <FormControl>
                   <Input
                     autoComplete="tel"
-                    className={`h-12 rounded-md border-border-gray bg-white ${formControlFocusClassName}`}
+                    className={`h-12 rounded-md border-border-gray bg-white text-sm md:text-base ${formControlFocusClassName}`}
                     inputMode="tel"
                     maxLength={32}
                     placeholder={t("fields.phone.placeholder")}
@@ -202,7 +202,7 @@ export function WarrantyClaimRequestForm({
                 <FormControl>
                   <Input
                     autoComplete="off"
-                    className={`h-12 rounded-md border-border-gray bg-white font-mono uppercase ${formControlFocusClassName}`}
+                    className={`h-12 rounded-md border-border-gray bg-white font-mono text-sm uppercase md:text-base ${formControlFocusClassName}`}
                     maxLength={64}
                     placeholder={t("fields.reference.placeholder")}
                     {...field}
@@ -231,7 +231,7 @@ export function WarrantyClaimRequestForm({
                 >
                   <FormControl>
                     <SelectTrigger
-                      className={`h-12 rounded-md border-border-gray bg-white ${formControlFocusClassName}`}
+                      className={`h-12 rounded-md border-border-gray bg-white text-sm md:text-base ${formControlFocusClassName}`}
                     >
                       <SelectValue
                         placeholder={t("fields.issue.placeholder")}
@@ -261,7 +261,7 @@ export function WarrantyClaimRequestForm({
                 </FormLabel>
                 <FormControl>
                   <Textarea
-                    className={`min-h-32 resize-y rounded-md border-border-gray bg-white ${formControlFocusClassName}`}
+                    className={`min-h-32 resize-y rounded-md border-border-gray bg-white text-sm md:text-base ${formControlFocusClassName}`}
                     maxLength={4000}
                     placeholder={t("fields.details.placeholder")}
                     {...field}

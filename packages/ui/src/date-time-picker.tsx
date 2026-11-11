@@ -23,6 +23,7 @@ type DateTimePickerProps = {
   disabled?: boolean;
   hourLabel?: string;
   id?: string;
+  inputClassName?: string;
   invalid?: boolean;
   minuteLabel?: string;
   onValueChange: (value: string) => void;
@@ -108,6 +109,7 @@ export function DateTimePicker({
   disabled,
   hourLabel = "Hour",
   id,
+  inputClassName,
   invalid,
   minuteLabel = "Minute",
   onValueChange,
@@ -186,7 +188,8 @@ export function DateTimePicker({
           aria-invalid={invalid || inputIsInvalid}
           aria-label={ariaLabel}
           className={cn(
-            "rounded-r-none text-base sm:text-sm",
+            "rounded-r-none",
+            inputClassName ?? "text-base sm:text-sm",
             (invalid || inputIsInvalid) &&
               "border-red-500 focus:border-red-600 dark:border-red-500",
           )}
