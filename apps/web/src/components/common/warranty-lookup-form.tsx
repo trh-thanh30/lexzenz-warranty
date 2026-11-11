@@ -95,7 +95,7 @@ export function WarrantyLookupForm({
                       placeholder={t("placeholder")}
                       type="text"
                       className={cn(
-                        "border-border-gray bg-white pl-12 text-base aria-invalid:border-premium-red",
+                        "border-border-gray bg-white pl-12 text-sm md:text-base aria-invalid:border-premium-red",
                         formControlFocusClassName,
                         isPage ? "h-14 rounded-md" : "h-12 rounded-xl sm:h-14",
                       )}
