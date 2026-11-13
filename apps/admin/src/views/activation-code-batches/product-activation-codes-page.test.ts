@@ -44,6 +44,11 @@ test("activation-code table identifies the source batch for each code", async ()
   assert.match(detailViewSource, /t\("columns\.batch"\)/);
   assert.match(detailViewSource, /item\.batchName/);
   assert.match(detailViewSource, /item\.batchCode/);
+  assert.match(detailViewSource, /showBatchColumn=\{Boolean\(productId\)\}/);
+  assert.match(
+    detailViewSource,
+    /showBatchColumn \? \([\s\S]*?t\("columns\.batch"\)[\s\S]*?\) : null/,
+  );
   assert.match(
     sharedTypeSource,
     /export type ActivationCodeDetail = \{[\s\S]*?batchCode: string;[\s\S]*?batchName: string;/,
@@ -58,6 +63,6 @@ test("activation-code table preserves column widths and scrolls horizontally", a
 
   assert.match(
     detailViewSource,
-    /<TableScroll[\s\S]*?<Table className="min-w-\[1200px\] whitespace-nowrap">/,
+    /<TableScroll[\s\S]*?"min-w-\[1200px\] whitespace-nowrap"[\s\S]*?"min-w-\[1040px\] whitespace-nowrap"/,
   );
 });

@@ -9,6 +9,14 @@ export type ActivationCodeBatchCreationPolicy = {
   maxBatchQuantity: number;
 };
 
+export type ActivationCodePrefixChangeSummary = {
+  id: string;
+  fromPrefix: string;
+  toPrefix: string;
+  changedAt: string;
+  changedBy: { id: string; name: string };
+};
+
 export type RevokeActivationCodeBatchRequest = {
   scope?: ActivationCodeBatchRevokeScope;
 };

@@ -20,6 +20,8 @@ export class ProductActivationCodeReplacementConflictError extends Error {}
 export class ProductActivationCodeAssignmentConflictError extends Error {}
 class ActivationCodeBatchExpiryExtensionConflictError extends Error {}
 
+const PREFIX_UPDATE_CHUNK_SIZE = 250;
+
 export type CreateActivationCodeBatchRecord = {
   batchCode: string;
   batchName: string;
@@ -81,6 +83,19 @@ export class ActivationCodeBatchesRepository {
           take,
           include: {
             codes: { select: { status: true, product_id: true } },
+            prefix_changes: {
+              orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+              take: 5,
+              select: {
+                id: true,
+                from_prefix: true,
+                to_prefix: true,
+                created_at: true,
+                changed_by: {
+                  select: { id: true, full_name: true, username: true },
+                },
+              },
+            },
             _count: {
               select: {
                 codes: { where: this.buildAssignableWhere({}, now) },
@@ -117,6 +132,18 @@ export class ActivationCodeBatchesRepository {
             assignableCount: batch._count.codes,
             assignedCount,
             statusCounts,
+            prefixHistory: (batch.prefix_changes ?? []).map((change) => ({
+              id: change.id,
+              fromPrefix: change.from_prefix,
+              toPrefix: change.to_prefix,
+              changedAt: change.created_at,
+              changedBy: {
+                id: change.changed_by.id,
+                name:
+                  change.changed_by.full_name?.trim() ||
+                  change.changed_by.username,
+              },
+            })),
           };
         }),
         { page, limit, total },
@@ -202,17 +229,179 @@ export class ActivationCodeBatchesRepository {
     });
   }
 
-  async updateBatchName(id: string, batchName: string) {
-    const existing = await this.prismaService.activationCodeBatch.findUnique({
-      where: { id },
-      select: { id: true },
-    });
-    if (!existing) return null;
-    return this.prismaService.activationCodeBatch.update({
-      where: { id },
-      data: { batch_name: batchName },
-      select: { id: true, batch_code: true, batch_name: true },
-    });
+  async updateBatch(input: {
+    batchId: string;
+    batchName: string;
+    changedById: string;
+    prefix?: string;
+  }) {
+    try {
+      return await this.prismaService.$transaction(
+        async (tx) => {
+          const batch = await tx.activationCodeBatch.findUnique({
+            where: { id: input.batchId },
+            select: {
+              id: true,
+              batch_code: true,
+              batch_name: true,
+              code_prefix: true,
+              codes: {
+                select: {
+                  id: true,
+                  code_hash: true,
+                  code_ciphertext: true,
+                },
+                orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
+              },
+            },
+          });
+          if (!batch) return { kind: 'NOT_FOUND' as const };
+
+          const nextPrefix = input.prefix ?? batch.code_prefix;
+          let prefixChange: {
+            id: string;
+            from_prefix: string;
+            to_prefix: string;
+            created_at: Date;
+          } | null = null;
+
+          if (nextPrefix !== batch.code_prefix) {
+            const updates = batch.codes.map((code) => {
+              const currentCode = this.crypto.decrypt(code.code_ciphertext);
+              const separatorIndex = currentCode.indexOf('-');
+              const suffix =
+                separatorIndex >= 0
+                  ? currentCode.slice(separatorIndex + 1)
+                  : currentCode;
+              const nextCode = `${nextPrefix}-${suffix}`;
+              return {
+                id: code.id,
+                currentHash: code.code_hash,
+                currentCiphertext: code.code_ciphertext,
+                nextHash: this.crypto.hash(nextCode),
+                nextCiphertext: this.crypto.encrypt(nextCode),
+              };
+            });
+            const nextHashes = updates.map((code) => code.nextHash);
+            if (new Set(nextHashes).size !== nextHashes.length) {
+              return { kind: 'PREFIX_CONFLICT' as const };
+            }
+
+            const [currentCodeConflictCount, conflictingAliases] =
+              await Promise.all([
+                tx.activationCode.count({
+                  where: {
+                    code_hash: { in: nextHashes },
+                    batch_id: { not: batch.id },
+                  },
+                }),
+                tx.activationCodeAlias.findMany({
+                  where: { code_hash: { in: nextHashes } },
+                  select: { activation_code_id: true, code_hash: true },
+                }),
+              ]);
+            const activationCodeIdByNextHash = new Map(
+              updates.map((code) => [code.nextHash, code.id]),
+            );
+            const hasAliasOwnedByAnotherCode = conflictingAliases.some(
+              (alias) =>
+                activationCodeIdByNextHash.get(alias.code_hash) !==
+                alias.activation_code_id,
+            );
+            if (currentCodeConflictCount > 0 || hasAliasOwnedByAnotherCode) {
+              return { kind: 'PREFIX_CONFLICT' as const };
+            }
+
+            // A batch may return to a prefix it used previously. In that case,
+            // remove the matching aliases before making those values current
+            // again; aliases owned by another code remain a hard conflict.
+            if (conflictingAliases.length > 0) {
+              await tx.activationCodeAlias.deleteMany({
+                where: { code_hash: { in: nextHashes } },
+              });
+            }
+
+            prefixChange = await tx.activationCodePrefixChange.create({
+              data: {
+                batch_id: batch.id,
+                changed_by_id: input.changedById,
+                from_prefix: batch.code_prefix,
+                to_prefix: nextPrefix,
+              },
+              select: {
+                id: true,
+                from_prefix: true,
+                to_prefix: true,
+                created_at: true,
+              },
+            });
+            await tx.activationCodeAlias.createMany({
+              data: updates.map((code) => ({
+                activation_code_id: code.id,
+                code_hash: code.currentHash,
+                code_ciphertext: code.currentCiphertext,
+                prefix_change_id: prefixChange!.id,
+              })),
+            });
+
+            for (
+              let index = 0;
+              index < updates.length;
+              index += PREFIX_UPDATE_CHUNK_SIZE
+            ) {
+              const chunk = updates.slice(
+                index,
+                index + PREFIX_UPDATE_CHUNK_SIZE,
+              );
+              const values = Prisma.join(
+                chunk.map(
+                  (code) =>
+                    Prisma.sql`(CAST(${code.id} AS UUID), ${code.nextHash}, ${code.nextCiphertext})`,
+                ),
+              );
+              await tx.$executeRaw(Prisma.sql`
+                UPDATE "activation_code" AS target
+                SET
+                  "code_hash" = source."code_hash",
+                  "code_ciphertext" = source."code_ciphertext",
+                  "updated_at" = CURRENT_TIMESTAMP
+                FROM (VALUES ${values}) AS source("id", "code_hash", "code_ciphertext")
+                WHERE target."id" = source."id"
+              `);
+            }
+          }
+
+          const updated = await tx.activationCodeBatch.update({
+            where: { id: batch.id },
+            data: {
+              batch_name: input.batchName,
+              ...(prefixChange
+                ? {
+                    code_prefix: nextPrefix,
+                    code_revision: { increment: 1 },
+                  }
+                : {}),
+            },
+            select: {
+              id: true,
+              batch_code: true,
+              batch_name: true,
+              code_prefix: true,
+            },
+          });
+          return { kind: 'UPDATED' as const, batch: updated, prefixChange };
+        },
+        { maxWait: 10_000, timeout: 120_000 },
+      );
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        return { kind: 'PREFIX_CONFLICT' as const };
+      }
+      throw error;
+    }
   }
 
   async extendCodeExpiry(input: { id: string; months: number; now: Date }) {
@@ -439,7 +628,14 @@ export class ActivationCodeBatchesRepository {
     const where: Prisma.ActivationCodeWhereInput = {
       ...(scope === 'batch' ? { batch_id: batchId } : { product_id: batchId }),
       ...(filters.status ? { status: filters.status } : {}),
-      ...(search ? { code_hash: this.crypto.hash(search) } : {}),
+      ...(search
+        ? {
+            OR: [
+              { code_hash: this.crypto.hash(search) },
+              { aliases: { some: { code_hash: this.crypto.hash(search) } } },
+            ],
+          }
+        : {}),
     };
     const [rows, total] = await this.prismaService.$transaction([
       this.prismaService.activationCode.findMany({
@@ -559,7 +755,14 @@ export class ActivationCodeBatchesRepository {
       ...(!product && filters.assignment === 'UNASSIGNED'
         ? { product_id: null }
         : {}),
-      ...(search ? { code_hash: this.crypto.hash(search) } : {}),
+      ...(search
+        ? {
+            OR: [
+              { code_hash: this.crypto.hash(search) },
+              { aliases: { some: { code_hash: this.crypto.hash(search) } } },
+            ],
+          }
+        : {}),
     };
     const availableWhere: Prisma.ActivationCodeWhereInput = {
       AND: [
@@ -714,11 +917,20 @@ export class ActivationCodeBatchesRepository {
     return this.crypto.decrypt(ciphertext);
   }
 
-  findByHash(codeHash: string) {
-    return this.prismaService.activationCode.findUnique({
+  async findByHash(codeHash: string) {
+    const current = await this.prismaService.activationCode.findUnique({
       where: { code_hash: codeHash },
       include: { batch: true },
     });
+    if (current) return current;
+
+    const alias = await this.prismaService.activationCodeAlias.findUnique({
+      where: { code_hash: codeHash },
+      select: {
+        activation_code: { include: { batch: true } },
+      },
+    });
+    return alias?.activation_code ?? null;
   }
 
   findById(id: string) {

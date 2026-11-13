@@ -57,21 +57,29 @@ export function ActivationCodeBatchesView() {
   const [isPrintJobsOpen, setPrintJobsOpen] = useState(false);
   const data = directory.query.data;
   const creationPolicy = directory.creationPolicyQuery.data;
-  const renameMutation = useMutation({
+  const updateMutation = useMutation({
     mutationFn: ({
       batchId,
       batchName,
+      prefix,
     }: {
       batchId: string;
       batchName: string;
-    }) => activationCodesService.updateBatchName(batchId, batchName),
+      prefix: string;
+    }) => activationCodesService.updateBatch(batchId, { batchName, prefix }),
     onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: ["activation-code-batches"],
       });
-      toast.success(t("renamed"));
+      toast.success(t("updated"));
     },
-    onError: () => toast.error(t("renameError")),
+    onError: (error) =>
+      toast.error(
+        getLocalizedApiError(error, t, {
+          apiErrors: tApiErrors,
+          fallbackKey: "updateError",
+        }),
+      ),
   });
 
   return (
@@ -318,10 +326,10 @@ export function ActivationCodeBatchesView() {
                       throw error;
                     }
                   }}
-                  onRename={(batch, batchName) => {
-                    void renameMutation.mutateAsync({
+                  onUpdate={async (batch, values) => {
+                    await updateMutation.mutateAsync({
                       batchId: batch.id,
-                      batchName,
+                      ...values,
                     });
                   }}
                   onExtend={async (_batch, result) => {

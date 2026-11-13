@@ -27,6 +27,43 @@ test("loads the effective activation batch creation policy", async () => {
   assert.equal(result, policy);
 });
 
+test("updates a batch name and arbitrary activation-code prefix together", async () => {
+  const calls: unknown[] = [];
+  const updatedBatch = {
+    id: "batch-id",
+    batchCode: "ACB-001",
+    batchName: "Lô Lexzenz",
+    prefix: "LX9",
+    prefixChange: {
+      id: "change-id",
+      fromPrefix: "SP",
+      toPrefix: "LX9",
+      changedAt: "2026-11-12T02:00:00.000Z",
+    },
+  };
+  const http = {
+    async patch(url: string, body?: unknown) {
+      calls.push({ url, body });
+      return { data: { success: true, data: updatedBatch } };
+    },
+  };
+
+  const result = await createActivationCodesService(
+    http as unknown as ActivationCodesHttpClient,
+  ).updateBatch("batch-id", {
+    batchName: "Lô Lexzenz",
+    prefix: "LX9",
+  });
+
+  assert.deepEqual(calls, [
+    {
+      url: "/activation-code-batches/batch-id",
+      body: { batchName: "Lô Lexzenz", prefix: "LX9" },
+    },
+  ]);
+  assert.equal(result, updatedBatch);
+});
+
 test("requesting a print job sends the selected label range", async () => {
   const calls: unknown[] = [];
   const job = { id: "job-id", status: "QUEUED" };

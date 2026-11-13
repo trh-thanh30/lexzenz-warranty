@@ -10,6 +10,7 @@ import type {
   ActivationCodeBatchListQuery,
   CreateActivationCodeBatchBody,
   CreateActivationCodeBatchResult,
+  UpdateActivationCodeBatchBody,
   RevokeActivationCodeBatchResult,
 } from "./activation-code-batches.types";
 
@@ -41,10 +42,15 @@ export type ActivationCodeBatchService = {
   createBatch: (
     body: CreateActivationCodeBatchBody,
   ) => Promise<CreateActivationCodeBatchResult>;
-  updateBatchName: (
+  updateBatch: (
     batchId: string,
-    batchName: string,
-  ) => Promise<{ id: string; batchCode: string; batchName: string }>;
+    body: UpdateActivationCodeBatchBody,
+  ) => Promise<{
+    id: string;
+    batchCode: string;
+    batchName: string;
+    prefix: string;
+  }>;
   getBatchRevokePreview: (
     batchId: string,
   ) => Promise<ActivationCodeBatchRevokePreview>;

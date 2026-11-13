@@ -23,6 +23,7 @@ import type {
   CreateActivationCodeBatchResult,
   RevokeActivationCodeBatchResult,
   UpdateActivationCodeBatchResult,
+  UpdateActivationCodeBatchBody,
   ActivationCodeDetailList,
   ActivationCodeDetailQuery,
   AvailableActivationCodeList,
@@ -158,11 +159,11 @@ export function createActivationCodesService(http: ActivationCodesHttpClient) {
       );
     },
 
-    async updateBatchName(batchId: string, batchName: string) {
+    async updateBatch(batchId: string, body: UpdateActivationCodeBatchBody) {
       return unwrap(
         await http.patch<UpdateActivationCodeBatchResult>(
           `/activation-code-batches/${batchId}`,
-          { batchName },
+          body,
         ),
       );
     },

@@ -254,6 +254,7 @@ export function ActivationCodeDetailView({
                   canRevoke={canRevoke}
                   items={data.items}
                   locale={locale}
+                  showBatchColumn={Boolean(productId)}
                   onCopy={(code) => {
                     if (!code.copyCode) return;
                     void navigator.clipboard
@@ -429,6 +430,7 @@ function ActivationCodesTable({
   canRevoke,
   items,
   locale,
+  showBatchColumn,
   onCopy,
   onAssign,
   onRevoke,
@@ -443,6 +445,7 @@ function ActivationCodesTable({
   canRevoke: boolean;
   items: ActivationCodeDetail[];
   locale: string;
+  showBatchColumn: boolean;
   onCopy: (code: ActivationCodeDetail) => void;
   onAssign: (code: ActivationCodeDetail) => void;
   onRevoke: (code: ActivationCodeDetail) => void;
@@ -454,11 +457,19 @@ function ActivationCodesTable({
 }) {
   return (
     <TableScroll className="rounded-md border border-slate-200 dark:border-slate-800">
-      <Table className="min-w-[1200px] whitespace-nowrap">
+      <Table
+        className={
+          showBatchColumn
+            ? "min-w-[1200px] whitespace-nowrap"
+            : "min-w-[1040px] whitespace-nowrap"
+        }
+      >
         <TableHeader>
           <TableRow>
             <TableHead>{t("columns.code")}</TableHead>
-            <TableHead>{t("columns.batch")}</TableHead>
+            {showBatchColumn ? (
+              <TableHead>{t("columns.batch")}</TableHead>
+            ) : null}
             <TableHead>{t("columns.product")}</TableHead>
             <TableHead>{t("columns.status")}</TableHead>
             <TableHead>{t("columns.createdAt")}</TableHead>
@@ -477,16 +488,18 @@ function ActivationCodesTable({
                   </span>
                 </div>
               </TableCell>
-              <TableCell>
-                <div className="max-w-56">
-                  <p className="truncate text-sm font-medium">
-                    {item.batchName}
-                  </p>
-                  <p className="truncate font-mono text-xs text-slate-500">
-                    {item.batchCode}
-                  </p>
-                </div>
-              </TableCell>
+              {showBatchColumn ? (
+                <TableCell>
+                  <div className="max-w-56">
+                    <p className="truncate text-sm font-medium">
+                      {item.batchName}
+                    </p>
+                    <p className="truncate font-mono text-xs text-slate-500">
+                      {item.batchCode}
+                    </p>
+                  </div>
+                </TableCell>
+              ) : null}
               <TableCell>
                 {item.assignedProduct ? (
                   <div className="max-w-64">
