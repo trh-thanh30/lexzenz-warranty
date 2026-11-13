@@ -250,7 +250,7 @@ describe('CreateActivationCodeBatchUseCase', () => {
 
     await useCase.execute({ quantity: 4000, createdById: 'admin-id' });
 
-    expect(generator.executeBatch).toHaveBeenCalledWith(4000);
+    expect(generator.executeBatch).toHaveBeenCalledWith(4000, 'SP');
     expect(batchesRepository.create).toHaveBeenCalledWith(
       expect.objectContaining({ quantity: 4000 }),
     );
