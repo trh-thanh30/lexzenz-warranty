@@ -10,7 +10,10 @@ import { useExcel } from "@/src/hooks/use-excel";
 import { usePermissions } from "@/src/hooks/use-permissions";
 import { useToast } from "@/src/hooks/use-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { PERMISSIONS } from "@repo/shared/constants";
+import {
+  DEFAULT_ACTIVATION_CODE_PREFIX,
+  PERMISSIONS,
+} from "@repo/shared/constants";
 import { activationCodesService } from "@/src/services/activation-codes/activation-codes.service";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
@@ -29,6 +32,7 @@ export function useActivationCodeBatches() {
   const [status, setStatus] = useState<ActivationCodeReportStatus | "">("");
   const [isCreateOpen, setCreateOpen] = useState(false);
   const [batchName, setBatchName] = useState("");
+  const [prefix, setPrefix] = useState(DEFAULT_ACTIVATION_CODE_PREFIX);
   const [quantity, setQuantity] = useState("");
   const queryClient = useQueryClient();
   const debouncedSearch = useDebounce(search.trim(), 300);
@@ -43,10 +47,16 @@ export function useActivationCodeBatches() {
       }),
     queryKey: ["activation-code-batches", { debouncedSearch, page, status }],
   });
+  const creationPolicyQuery = useQuery({
+    enabled: Boolean(user) && canCreate && isCreateOpen,
+    queryFn: () => activationCodesService.getBatchCreationPolicy(),
+    queryKey: ["activation-code-batches", "creation-policy"],
+  });
   const createMutation = useMutation({
     mutationFn: () =>
       activationCodesService.createBatch({
         batchName: batchName.trim() || undefined,
+        prefix,
         quantity: quantity.trim() ? Number(quantity) : undefined,
       }),
     onSuccess: () => {
@@ -55,6 +65,7 @@ export function useActivationCodeBatches() {
       });
       setCreateOpen(false);
       setBatchName("");
+      setPrefix(DEFAULT_ACTIVATION_CODE_PREFIX);
       setQuantity("");
     },
   });
@@ -87,9 +98,11 @@ export function useActivationCodeBatches() {
     canRevoke,
     batchName,
     createMutation,
+    creationPolicyQuery,
     exportMutation,
     isCreateOpen,
     page,
+    prefix,
     query,
     search,
     quantity,
@@ -97,6 +110,7 @@ export function useActivationCodeBatches() {
     setCreateOpen,
     setBatchName,
     setPage,
+    setPrefix,
     setSearch: (value: string) => {
       setPage(1);
       setSearch(value);

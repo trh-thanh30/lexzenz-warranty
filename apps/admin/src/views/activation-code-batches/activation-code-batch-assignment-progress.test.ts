@@ -53,6 +53,13 @@ test("mobile batch summaries use valid paragraph structure and identify rename a
   assert.match(tableSource, /<DialogTitle[\s\S]*\{t\("renameTitle"\)\}/);
   assert.match(tableSource, /<Input[\s\S]*autoFocus[\s\S]*renameValue/);
   assert.match(tableSource, /t\("renameSubmit"\)/);
+  assert.match(tableSource, /value=\{renamePrefix\}/);
+  assert.match(tableSource, /t\("prefixChangeWarning"/);
+  assert.match(tableSource, /batch\.prefixHistory/);
+  assert.match(
+    tableSource,
+    /max-h-48 space-y-2 overflow-y-auto overscroll-contain border-t/,
+  );
   assert.doesNotMatch(tableSource, /window\.prompt/);
   assert.doesNotMatch(tableSource, /Xem chi tiết mã/);
   assert.doesNotMatch(

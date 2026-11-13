@@ -3,6 +3,7 @@ import type {
   ActivationCodeReportStatus,
   ActivationCodeAssignedProduct,
   ActivationCodeDetailList,
+  ActivationCodePrefixChangeSummary,
   PaginatedResponse,
 } from "@repo/shared";
 
@@ -10,6 +11,7 @@ export type ActivationCodeBatchListItem = {
   id: string;
   batchCode: string;
   batchName: string;
+  prefix: string;
   productSku: string;
   productName: string;
   quantity: number;
@@ -18,6 +20,7 @@ export type ActivationCodeBatchListItem = {
   expiresAt: string;
   createdAt: string;
   statusCounts: Partial<Record<ActivationCodeReportStatus, number>>;
+  prefixHistory: ActivationCodePrefixChangeSummary[];
 };
 
 export type ActivationCodeBatchList =
@@ -32,6 +35,7 @@ export type ActivationCodeBatchListQuery = {
 
 export type CreateActivationCodeBatchBody = {
   batchName?: string;
+  prefix?: string;
   sourceProductId?: string;
   quantity?: number;
 };
@@ -40,6 +44,7 @@ export type CreateActivationCodeBatchResult = {
   id: string;
   batchCode: string;
   batchName: string;
+  prefix: string;
   quantity: number;
   expiresAt: string;
 };
@@ -48,6 +53,13 @@ export type UpdateActivationCodeBatchResult = {
   id: string;
   batchCode: string;
   batchName: string;
+  prefix: string;
+  prefixChange: Omit<ActivationCodePrefixChangeSummary, "changedBy"> | null;
+};
+
+export type UpdateActivationCodeBatchBody = {
+  batchName: string;
+  prefix: string;
 };
 
 export type RevokeActivationCodeBatchResult = ActivationCodeBatchRevokeResult;

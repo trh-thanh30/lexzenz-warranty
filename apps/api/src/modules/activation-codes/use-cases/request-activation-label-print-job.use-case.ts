@@ -150,7 +150,11 @@ export class RequestActivationLabelPrintJobUseCase {
       printMode === 'THERMAL_ROLL' && !hasDefaultThermalLayout
         ? `-${labelsPerRow}up-${columnGapMm}gap`
         : '';
-    const idempotencyKey = `activation-labels-v${this.config.printTemplateVersion}-${labelType}-${printMode}-${input.batchId}-${from}-${boundedTo}-${labelWidthMm}x${labelHeightMm}${thermalLayoutSuffix}${renderOptionsSuffix}`;
+    const codeRevisionSuffix =
+      batch.code_revision && batch.code_revision > 1
+        ? `-r${batch.code_revision}`
+        : '';
+    const idempotencyKey = `activation-labels-v${this.config.printTemplateVersion}-${labelType}-${printMode}-${input.batchId}-${from}-${boundedTo}-${labelWidthMm}x${labelHeightMm}${thermalLayoutSuffix}${renderOptionsSuffix}${codeRevisionSuffix}`;
     const existing = await this.jobs.findByIdempotencyKey(idempotencyKey);
     if (existing) {
       if (existing.status === 'COMPLETED') return existing;

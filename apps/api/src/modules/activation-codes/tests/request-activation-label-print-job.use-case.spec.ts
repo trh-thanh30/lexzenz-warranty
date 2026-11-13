@@ -69,6 +69,35 @@ describe('RequestActivationLabelPrintJobUseCase', () => {
     expect(queue.enqueue).not.toHaveBeenCalled();
   });
 
+  it('creates a different print job after activation codes change prefix', async () => {
+    batches.findWithCodes.mockResolvedValue({
+      id: 'batch-id',
+      code_revision: 2,
+      codes: Array.from({ length: 50 }, (_, index) => ({
+        id: `code-${index}`,
+      })),
+    });
+    jobs.findByIdempotencyKey.mockResolvedValue(null);
+    jobs.create.mockResolvedValue({ id: 'new-print-job-id' });
+    jobs.markQueued.mockResolvedValue({
+      id: 'new-print-job-id',
+      status: 'QUEUED',
+    });
+    queue.enqueue.mockResolvedValue({ id: 'new-bull-job-id' });
+
+    await useCase.execute({
+      batchId: 'batch-id',
+      requestedById: 'admin-id',
+    });
+
+    expect(jobs.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        idempotencyKey:
+          'activation-labels-v2-TEXT-A4_SHEET-batch-id-1-50-45.7x16.9-r2',
+      }),
+    );
+  });
+
   it('creates a new job when only a pre-versioned completed PDF exists', async () => {
     const oldKey = 'activation-labels-batch-id-1-50-45.7x16.9';
     const oldJob = { id: 'old-print-job-id', status: 'COMPLETED' };

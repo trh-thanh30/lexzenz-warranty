@@ -8,6 +8,11 @@ import type {
 import type { ActivationCodeBatchListItem } from "@/src/services/activation-codes/activation-code-batches.types";
 import { formatDate, type ActivationCodePrintJob } from "@repo/shared";
 import {
+  MAX_ACTIVATION_CODE_PREFIX_LENGTH,
+  MIN_ACTIVATION_CODE_PREFIX_LENGTH,
+} from "@repo/shared/constants";
+import { ACTIVATION_CODE_PREFIX_PATTERN } from "@repo/shared/utils";
+import {
   Button,
   Dialog,
   DialogClose,
@@ -58,7 +63,10 @@ type ActivationCodeBatchesTableProps = {
     batch: ActivationCodeBatchListItem,
     scope: ActivationCodeBatchRevokeScope,
   ) => Promise<void>;
-  onRename: (batch: ActivationCodeBatchListItem, name: string) => void;
+  onUpdate: (
+    batch: ActivationCodeBatchListItem,
+    values: { batchName: string; prefix: string },
+  ) => Promise<void>;
   onExtend: (
     batch: ActivationCodeBatchListItem,
     result: ExtendActivationCodeBatchExpiryResult,
@@ -72,7 +80,7 @@ export function ActivationCodeBatchesTable({
   items,
   onJobRequested,
   onRevoke,
-  onRename,
+  onUpdate,
   onExtend,
 }: ActivationCodeBatchesTableProps) {
   return (
@@ -87,7 +95,7 @@ export function ActivationCodeBatchesTable({
             key={batch.id}
             onJobRequested={onJobRequested}
             onRevoke={onRevoke}
-            onRename={onRename}
+            onUpdate={onUpdate}
             onExtend={onExtend}
           />
         ))}
@@ -108,7 +116,7 @@ export function ActivationCodeBatchesTable({
                 key={batch.id}
                 onJobRequested={onJobRequested}
                 onRevoke={onRevoke}
-                onRename={onRename}
+                onUpdate={onUpdate}
                 onExtend={onExtend}
               />
             ))}
@@ -142,7 +150,7 @@ function ActivationCodeBatchTableRow({
   canRevoke,
   onJobRequested,
   onRevoke,
-  onRename,
+  onUpdate,
   onExtend,
 }: {
   batch: ActivationCodeBatchListItem;
@@ -151,19 +159,26 @@ function ActivationCodeBatchTableRow({
   canRevoke: boolean;
   onJobRequested: ActivationCodeBatchesTableProps["onJobRequested"];
   onRevoke: ActivationCodeBatchesTableProps["onRevoke"];
-  onRename: ActivationCodeBatchesTableProps["onRename"];
+  onUpdate: ActivationCodeBatchesTableProps["onUpdate"];
   onExtend: ActivationCodeBatchesTableProps["onExtend"];
 }) {
   const locale = useLocale();
+  const t = useTranslations("ActivationCodeBatches");
 
   return (
     <TableRow>
       <TableCell className="font-medium text-slate-950 dark:text-slate-50">
         <div>
           <p>{batch.batchName}</p>
-          <p className="mt-0.5 text-xs font-normal text-slate-500 dark:text-slate-400">
-            {batch.batchCode}
-          </p>
+          <div className="mt-0.5 flex items-center gap-2 text-xs font-normal text-slate-500 dark:text-slate-400">
+            <span>{batch.batchCode}</span>
+            <span
+              className="rounded-sm bg-slate-100 px-1.5 py-0.5 font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              title={t("prefixLabel")}
+            >
+              {batch.prefix}
+            </span>
+          </div>
         </div>
       </TableCell>
       <TableCell className="tabular-nums">{batch.quantity}</TableCell>
@@ -183,7 +198,7 @@ function ActivationCodeBatchTableRow({
           canRevoke={canRevoke}
           onJobRequested={onJobRequested}
           onRevoke={onRevoke}
-          onRename={onRename}
+          onUpdate={onUpdate}
           onExtend={onExtend}
         />
       </TableCell>
@@ -198,7 +213,7 @@ function ActivationCodeBatchMobileCard({
   canRevoke,
   onJobRequested,
   onRevoke,
-  onRename,
+  onUpdate,
   onExtend,
 }: {
   batch: ActivationCodeBatchListItem;
@@ -207,7 +222,7 @@ function ActivationCodeBatchMobileCard({
   canRevoke: boolean;
   onJobRequested: ActivationCodeBatchesTableProps["onJobRequested"];
   onRevoke: ActivationCodeBatchesTableProps["onRevoke"];
-  onRename: ActivationCodeBatchesTableProps["onRename"];
+  onUpdate: ActivationCodeBatchesTableProps["onUpdate"];
   onExtend: ActivationCodeBatchesTableProps["onExtend"];
 }) {
   const locale = useLocale();
@@ -219,9 +234,15 @@ function ActivationCodeBatchMobileCard({
         <div className="min-w-0">
           <div className="truncate font-medium text-slate-950 dark:text-slate-50">
             <p className="truncate font-medium">{batch.batchName}</p>
-            <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
-              {batch.batchCode}
-            </p>
+            <div className="mt-0.5 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <span className="truncate">{batch.batchCode}</span>
+              <span
+                className="shrink-0 rounded-sm bg-slate-100 px-1.5 py-0.5 font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                title={t("prefixLabel")}
+              >
+                {batch.prefix}
+              </span>
+            </div>
           </div>
           <ProductSummary batch={batch} />
         </div>
@@ -232,7 +253,7 @@ function ActivationCodeBatchMobileCard({
           canRevoke={canRevoke}
           onJobRequested={onJobRequested}
           onRevoke={onRevoke}
-          onRename={onRename}
+          onUpdate={onUpdate}
           onExtend={onExtend}
         />
       </div>
@@ -329,7 +350,7 @@ function ActivationCodeBatchActionsMenu({
   canRevoke,
   onJobRequested,
   onRevoke,
-  onRename,
+  onUpdate,
   onExtend,
 }: {
   batch: ActivationCodeBatchListItem;
@@ -338,16 +359,18 @@ function ActivationCodeBatchActionsMenu({
   canRevoke: boolean;
   onJobRequested: ActivationCodeBatchesTableProps["onJobRequested"];
   onRevoke: ActivationCodeBatchesTableProps["onRevoke"];
-  onRename: ActivationCodeBatchesTableProps["onRename"];
+  onUpdate: ActivationCodeBatchesTableProps["onUpdate"];
   onExtend: ActivationCodeBatchesTableProps["onExtend"];
 }) {
   const t = useTranslations("ActivationCodeBatches");
+  const locale = useLocale();
   const [printOpen, setPrintOpen] = useState(false);
   const [qrPrintOpen, setQrPrintOpen] = useState(false);
   const [revokeOpen, setRevokeOpen] = useState(false);
   const [renameOpen, setRenameOpen] = useState(false);
   const [extendOpen, setExtendOpen] = useState(false);
   const [renameValue, setRenameValue] = useState(batch.batchName);
+  const [renamePrefix, setRenamePrefix] = useState(batch.prefix);
   const canRevokeAvailable =
     canRevoke && (batch.statusCounts.AVAILABLE ?? 0) > 0;
   const canExtendBatch =
@@ -370,6 +393,7 @@ function ActivationCodeBatchActionsMenu({
           <DropdownMenuItem
             onSelect={() => {
               setRenameValue(batch.batchName);
+              setRenamePrefix(batch.prefix);
               setRenameOpen(true);
             }}
           >
@@ -461,9 +485,19 @@ function ActivationCodeBatchActionsMenu({
             onSubmit={(event) => {
               event.preventDefault();
               const nextName = renameValue.trim();
-              if (!nextName) return;
-              onRename(batch, nextName);
-              setRenameOpen(false);
+              const nextPrefix = renamePrefix.trim().toUpperCase();
+              if (
+                !nextName ||
+                !ACTIVATION_CODE_PREFIX_PATTERN.test(nextPrefix) ||
+                nextPrefix.length < MIN_ACTIVATION_CODE_PREFIX_LENGTH ||
+                nextPrefix.length > MAX_ACTIVATION_CODE_PREFIX_LENGTH
+              ) {
+                return;
+              }
+              void onUpdate(batch, {
+                batchName: nextName,
+                prefix: nextPrefix,
+              }).then(() => setRenameOpen(false));
             }}
           >
             <label className="block space-y-2 text-sm font-medium text-slate-900 dark:text-slate-100">
@@ -475,13 +509,74 @@ function ActivationCodeBatchActionsMenu({
                 value={renameValue}
               />
             </label>
+            <label className="block space-y-2 text-sm font-medium text-slate-900 dark:text-slate-100">
+              {t("renamePrefixLabel")}
+              <Input
+                autoComplete="off"
+                maxLength={MAX_ACTIVATION_CODE_PREFIX_LENGTH}
+                minLength={MIN_ACTIVATION_CODE_PREFIX_LENGTH}
+                onChange={(event) =>
+                  setRenamePrefix(
+                    event.target.value
+                      .toUpperCase()
+                      .replace(/[^A-Z0-9]/g, "")
+                      .slice(0, MAX_ACTIVATION_CODE_PREFIX_LENGTH),
+                  )
+                }
+                pattern={ACTIVATION_CODE_PREFIX_PATTERN.source}
+                required
+                value={renamePrefix}
+              />
+              <span className="block text-xs font-normal leading-5 text-slate-500 dark:text-slate-400">
+                {t("renamePrefixDescription")}
+              </span>
+            </label>
+            {renamePrefix !== batch.prefix ? (
+              <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm leading-5 text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
+                {t("prefixChangeWarning", {
+                  from: batch.prefix,
+                  to: renamePrefix || "—",
+                })}
+              </div>
+            ) : null}
+            {(batch.prefixHistory ?? []).length ? (
+              <div className="max-h-48 space-y-2 overflow-y-auto overscroll-contain border-t border-slate-200 pt-4 pr-1 dark:border-slate-800">
+                <p className="text-sm font-medium text-slate-900 dark:text-slate-100">
+                  {t("prefixHistoryTitle")}
+                </p>
+                <ul className="space-y-2 text-xs text-slate-500 dark:text-slate-400">
+                  {(batch.prefixHistory ?? []).map((change) => (
+                    <li
+                      className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1"
+                      key={change.id}
+                    >
+                      <span className="font-medium text-slate-700 dark:text-slate-200">
+                        {change.fromPrefix} → {change.toPrefix}
+                      </span>
+                      <span>
+                        {t("prefixHistoryMeta", {
+                          actor: change.changedBy.name,
+                          date: formatDate(change.changedAt, { locale }),
+                        })}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
             <div className="flex justify-end gap-2">
               <DialogClose asChild>
                 <Button type="button" variant="secondary">
                   {t("cancel")}
                 </Button>
               </DialogClose>
-              <Button disabled={!renameValue.trim()} type="submit">
+              <Button
+                disabled={
+                  !renameValue.trim() ||
+                  renamePrefix.length < MIN_ACTIVATION_CODE_PREFIX_LENGTH
+                }
+                type="submit"
+              >
                 {t("renameSubmit")}
               </Button>
             </div>

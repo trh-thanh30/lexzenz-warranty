@@ -13,6 +13,7 @@ import type {
   RequestActivationCodePrintJobBody,
   RequestActivationCodePrintJobQuery,
   RevokeActivationCodeBatchRequest,
+  ActivationCodeBatchCreationPolicy,
 } from "@repo/shared";
 import { unwrap, unwrapBlob } from "../service.utils";
 import type {
@@ -22,6 +23,7 @@ import type {
   CreateActivationCodeBatchResult,
   RevokeActivationCodeBatchResult,
   UpdateActivationCodeBatchResult,
+  UpdateActivationCodeBatchBody,
   ActivationCodeDetailList,
   ActivationCodeDetailQuery,
   AvailableActivationCodeList,
@@ -33,6 +35,14 @@ import type {
 
 export function createActivationCodesService(http: ActivationCodesHttpClient) {
   return {
+    async getBatchCreationPolicy(): Promise<ActivationCodeBatchCreationPolicy> {
+      return unwrap(
+        await http.get<ActivationCodeBatchCreationPolicy>(
+          "/activation-code-batches/creation-policy",
+        ),
+      );
+    },
+
     async requestPrintJob(
       batchId: string,
       query: RequestActivationCodePrintJobQuery = {},
@@ -149,11 +159,11 @@ export function createActivationCodesService(http: ActivationCodesHttpClient) {
       );
     },
 
-    async updateBatchName(batchId: string, batchName: string) {
+    async updateBatch(batchId: string, body: UpdateActivationCodeBatchBody) {
       return unwrap(
         await http.patch<UpdateActivationCodeBatchResult>(
           `/activation-code-batches/${batchId}`,
-          { batchName },
+          body,
         ),
       );
     },

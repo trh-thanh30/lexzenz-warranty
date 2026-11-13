@@ -37,6 +37,7 @@ import { AssignActivationCodesToProductUseCase } from '@/modules/activation-code
 import { UnassignActivationCodesFromProductUseCase } from '@/modules/activation-codes/use-cases/unassign-activation-codes-from-product.use-case';
 import { ReplaceProductActivationCodeAssignmentUseCase } from '@/modules/activation-codes/use-cases/replace-product-activation-code-assignment.use-case';
 import { GetActivationCodeBatchRevokePreviewUseCase } from '@/modules/activation-codes/use-cases/get-activation-code-batch-revoke-preview.use-case';
+import { GetActivationCodeBatchCreationPolicyUseCase } from '@/modules/activation-codes/use-cases/get-activation-code-batch-creation-policy.use-case';
 import { Body, Controller, Get, Param, Post, Query, Res } from '@nestjs/common';
 import { Patch } from '@nestjs/common';
 import { UpdateActivationCodeBatchDto } from '@/modules/activation-codes/dto/update-activation-code-batch.dto';
@@ -65,15 +66,22 @@ export class ActivationCodesController {
     private readonly assignCodesToProductUseCase: AssignActivationCodesToProductUseCase,
     private readonly unassignCodesFromProductUseCase: UnassignActivationCodesFromProductUseCase,
     private readonly replaceProductAssignmentUseCase: ReplaceProductActivationCodeAssignmentUseCase,
-    private readonly updateBatchNameUseCase: UpdateActivationCodeBatchUseCase,
+    private readonly updateBatchUseCase: UpdateActivationCodeBatchUseCase,
     private readonly extendActivationCodeExpiryUseCase: ExtendActivationCodeExpiryUseCase,
     private readonly extendActivationCodeBatchExpiryUseCase: ExtendActivationCodeBatchExpiryUseCase,
+    private readonly getBatchCreationPolicyUseCase: GetActivationCodeBatchCreationPolicyUseCase,
   ) {}
 
   @Get()
   @Permissions([permission_key.ACTIVATION_CODE_BATCH_VIEW])
   list(@Query() query: ListActivationCodeBatchesDto) {
     return this.listBatchesUseCase.execute(query);
+  }
+
+  @Get('creation-policy')
+  @Permissions([permission_key.ACTIVATION_CODE_BATCH_CREATE])
+  getCreationPolicy() {
+    return this.getBatchCreationPolicyUseCase.execute();
   }
 
   @Get('available')
@@ -148,8 +156,22 @@ export class ActivationCodesController {
 
   @Patch(':id')
   @Permissions([permission_key.ACTIVATION_CODE_BATCH_CREATE])
-  update(@Param('id') id: string, @Body() dto: UpdateActivationCodeBatchDto) {
-    return this.updateBatchNameUseCase.execute(id, dto.batchName);
+  update(
+    @Param('id') id: string,
+    @Body() dto: UpdateActivationCodeBatchDto,
+    @User() user: RequestUser,
+  ) {
+    if (!user?.id) {
+      throw new BadRequestError(
+        'Authenticated user is required',
+        'ACTIVATION_CODE_UPDATER_REQUIRED',
+      );
+    }
+    return this.updateBatchUseCase.execute(id, {
+      batchName: dto.batchName,
+      changedById: user.id,
+      prefix: dto.prefix,
+    });
   }
 
   @Post('codes/:id/revoke')

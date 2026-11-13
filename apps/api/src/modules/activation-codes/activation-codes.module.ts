@@ -30,6 +30,7 @@ import { UnassignActivationCodesFromProductUseCase } from '@/modules/activation-
 import { ReplaceProductActivationCodeAssignmentUseCase } from '@/modules/activation-codes/use-cases/replace-product-activation-code-assignment.use-case';
 import { ExtendActivationCodeExpiryUseCase } from '@/modules/activation-codes/use-cases/extend-activation-code-expiry.use-case';
 import { ExtendActivationCodeBatchExpiryUseCase } from '@/modules/activation-codes/use-cases/extend-activation-code-batch-expiry.use-case';
+import { GetActivationCodeBatchCreationPolicyUseCase } from '@/modules/activation-codes/use-cases/get-activation-code-batch-creation-policy.use-case';
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
@@ -73,6 +74,7 @@ import { clientConfig } from '@/config';
     ReplaceProductActivationCodeAssignmentUseCase,
     ExtendActivationCodeExpiryUseCase,
     ExtendActivationCodeBatchExpiryUseCase,
+    GetActivationCodeBatchCreationPolicyUseCase,
   ],
   exports: [
     ActivationCodeBatchesRepository,

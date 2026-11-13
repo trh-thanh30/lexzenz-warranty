@@ -18,6 +18,16 @@ test("activation batch creation opens in a dialog", async () => {
     /<DialogDescription[\s\S]*\{t\("genericPoolDescription"\)\}/,
   );
   assert.match(source, /<Input[\s\S]*autoFocus[\s\S]*type="number"/);
+  assert.match(source, /\{t\("prefixLabel"\)\}/);
+  assert.match(source, /value=\{directory\.prefix\}/);
+  assert.match(source, /t\("prefixDescription"[\s\S]*directory\.prefix/);
+  assert.match(source, /directory\.creationPolicyQuery\.data/);
+  assert.match(source, /min=\{[\s\S]*creationPolicy\?\.minBatchQuantity/);
+  assert.match(source, /max=\{[\s\S]*creationPolicy\?\.maxBatchQuantity/);
+  assert.match(
+    source,
+    /t\("quantityDescription"[\s\S]*default:[\s\S]*min:[\s\S]*max:/,
+  );
   assert.doesNotMatch(source, /\{directory\.isCreateOpen \? \(/);
 });
 

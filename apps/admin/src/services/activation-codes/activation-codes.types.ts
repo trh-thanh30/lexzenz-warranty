@@ -1,5 +1,6 @@
 import type { HttpGet, HttpWrite } from "../service.types";
 import type {
+  ActivationCodeBatchCreationPolicy,
   ActivationCodeBatchRevokePreview,
   ActivationCodeReport,
   RevokeActivationCodeBatchRequest,
@@ -9,6 +10,7 @@ import type {
   ActivationCodeBatchListQuery,
   CreateActivationCodeBatchBody,
   CreateActivationCodeBatchResult,
+  UpdateActivationCodeBatchBody,
   RevokeActivationCodeBatchResult,
 } from "./activation-code-batches.types";
 
@@ -33,16 +35,22 @@ export type ActivationCodeReportService = {
 };
 
 export type ActivationCodeBatchService = {
+  getBatchCreationPolicy: () => Promise<ActivationCodeBatchCreationPolicy>;
   listBatches: (
     query?: ActivationCodeBatchListQuery,
   ) => Promise<ActivationCodeBatchList>;
   createBatch: (
     body: CreateActivationCodeBatchBody,
   ) => Promise<CreateActivationCodeBatchResult>;
-  updateBatchName: (
+  updateBatch: (
     batchId: string,
-    batchName: string,
-  ) => Promise<{ id: string; batchCode: string; batchName: string }>;
+    body: UpdateActivationCodeBatchBody,
+  ) => Promise<{
+    id: string;
+    batchCode: string;
+    batchName: string;
+    prefix: string;
+  }>;
   getBatchRevokePreview: (
     batchId: string,
   ) => Promise<ActivationCodeBatchRevokePreview>;
