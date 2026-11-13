@@ -1,5 +1,6 @@
 import type { HttpGet, HttpWrite } from "../service.types";
 import type {
+  ActivationCodeBatchCreationPolicy,
   ActivationCodeBatchRevokePreview,
   ActivationCodeReport,
   RevokeActivationCodeBatchRequest,
@@ -33,6 +34,7 @@ export type ActivationCodeReportService = {
 };
 
 export type ActivationCodeBatchService = {
+  getBatchCreationPolicy: () => Promise<ActivationCodeBatchCreationPolicy>;
   listBatches: (
     query?: ActivationCodeBatchListQuery,
   ) => Promise<ActivationCodeBatchList>;

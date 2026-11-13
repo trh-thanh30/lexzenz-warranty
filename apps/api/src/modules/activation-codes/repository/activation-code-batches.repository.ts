@@ -23,6 +23,7 @@ class ActivationCodeBatchExpiryExtensionConflictError extends Error {}
 export type CreateActivationCodeBatchRecord = {
   batchCode: string;
   batchName: string;
+  codePrefix: string;
   sourceProductId?: string;
   productSku?: string;
   productName?: string;
@@ -60,6 +61,7 @@ export class ActivationCodeBatchesRepository {
             OR: [
               { batch_name: { contains: search, mode: 'insensitive' } },
               { batch_code: { contains: search, mode: 'insensitive' } },
+              { code_prefix: { contains: search, mode: 'insensitive' } },
               { product_sku: { contains: search, mode: 'insensitive' } },
               { product_name: { contains: search, mode: 'insensitive' } },
             ],
@@ -106,6 +108,7 @@ export class ActivationCodeBatchesRepository {
             id: batch.id,
             batchCode: batch.batch_code,
             batchName: batch.batch_name,
+            prefix: batch.code_prefix,
             productSku: batch.product_sku,
             productName: batch.product_name,
             quantity: batch.quantity,
@@ -366,6 +369,7 @@ export class ActivationCodeBatchesRepository {
       data: {
         batch_code: input.batchCode,
         batch_name: input.batchName,
+        code_prefix: input.codePrefix,
         source_product: input.sourceProductId
           ? { connect: { id: input.sourceProductId } }
           : undefined,

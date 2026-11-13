@@ -10,10 +10,12 @@ import { ActivationCodePolicyService } from '@/modules/system-config/services/ac
 import { addCalendarMonthsUtc } from '@/modules/activation-codes/utils/date.utils';
 import { Prisma, product_status } from '@prisma/client';
 import { randomBytes } from 'node:crypto';
+import { DEFAULT_ACTIVATION_CODE_PREFIX } from '@repo/shared/constants';
 import {
-  MAX_ACTIVATION_CODES_PER_BATCH,
-  MIN_ACTIVATION_CODES_PER_BATCH,
-} from '@repo/shared/constants';
+  isActivationCodePrefixValid,
+  normalizeActivationCodePrefix,
+} from '@repo/shared/utils';
+import { getEffectiveActivationCodeBatchQuantityPolicy } from '@/modules/activation-codes/utils/activation-code-batch-policy.utils';
 
 @Injectable()
 export class CreateActivationCodeBatchUseCase {
@@ -28,21 +30,27 @@ export class CreateActivationCodeBatchUseCase {
   ) {}
 
   async execute(input: {
+    prefix?: string;
     batchName?: string;
     sourceProductId?: string;
     quantity?: number;
     createdById: string;
   }) {
+    const prefix = normalizeActivationCodePrefix(
+      input.prefix ?? DEFAULT_ACTIVATION_CODE_PREFIX,
+    );
+    if (!isActivationCodePrefixValid(prefix)) {
+      throw new BadRequestError(
+        'Activation code prefix must contain 2 to 8 uppercase letters or numbers',
+        'ACTIVATION_CODE_PREFIX_INVALID',
+      );
+    }
+
     const policy = await this.policyService.get();
-    const minBatchQuantity = Math.max(
-      policy.minBatchQuantity,
-      MIN_ACTIVATION_CODES_PER_BATCH,
-    );
-    const maxBatchQuantity = Math.min(
-      policy.maxBatchQuantity,
-      MAX_ACTIVATION_CODES_PER_BATCH,
-    );
-    const quantity = input.quantity ?? policy.defaultBatchQuantity;
+    const quantityPolicy =
+      getEffectiveActivationCodeBatchQuantityPolicy(policy);
+    const { minBatchQuantity, maxBatchQuantity } = quantityPolicy;
+    const quantity = input.quantity ?? quantityPolicy.defaultBatchQuantity;
     if (
       !Number.isInteger(quantity) ||
       quantity < minBatchQuantity ||
@@ -80,14 +88,17 @@ export class CreateActivationCodeBatchUseCase {
     const createAttempts = this.config.createAttempts;
 
     for (let attempt = 1; attempt <= createAttempts; attempt += 1) {
-      const plaintextCodes =
-        this.generateActivationCodeUseCase.executeBatch(quantity);
+      const plaintextCodes = this.generateActivationCodeUseCase.executeBatch(
+        quantity,
+        prefix,
+      );
       const batchCode = this.generateBatchCode(now);
 
       try {
         const batch = await this.batchesRepository.create({
           batchCode,
           batchName: batchName ?? batchCode,
+          codePrefix: prefix,
           sourceProductId: product?.id,
           productSku: product?.product_code,
           productName: product?.display_name?.trim() || product?.product_code,
@@ -115,6 +126,7 @@ export class CreateActivationCodeBatchUseCase {
           id: batch.id,
           batchCode: batch.batch_code,
           batchName: batch.batch_name,
+          prefix: batch.code_prefix ?? prefix,
           sourceProductId: batch.source_product_id,
           product: {
             sku: batch.product_sku,

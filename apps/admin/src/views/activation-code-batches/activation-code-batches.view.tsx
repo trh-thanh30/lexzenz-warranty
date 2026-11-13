@@ -5,11 +5,18 @@ import { PageHeader } from "@/src/components/common/page-header";
 import { SelectControl } from "@/src/components/common/select-control";
 import { StatePanel } from "@/src/components/common/state-panel";
 import { PermissionGuard } from "@/src/components/permission-guard";
-import { useToast } from "@/src/hooks/use-toast";
 import { usePermissions } from "@/src/hooks/use-permissions";
-import { activationCodesService } from "@/src/services/activation-codes/activation-codes.service";
+import { useToast } from "@/src/hooks/use-toast";
 import { getLocalizedApiError } from "@/src/lib/localized-api-error.utils";
-import { PERMISSIONS } from "@repo/shared/constants";
+import { activationCodesService } from "@/src/services/activation-codes/activation-codes.service";
+import {
+  MAX_ACTIVATION_CODE_PREFIX_LENGTH,
+  MAX_ACTIVATION_CODES_PER_BATCH,
+  MIN_ACTIVATION_CODE_PREFIX_LENGTH,
+  MIN_ACTIVATION_CODES_PER_BATCH,
+  PERMISSIONS,
+} from "@repo/shared/constants";
+import { ACTIVATION_CODE_PREFIX_PATTERN } from "@repo/shared/utils";
 import {
   Button,
   Card,
@@ -24,16 +31,12 @@ import {
   Input,
   Skeleton,
 } from "@repo/ui";
-import {
-  MAX_ACTIVATION_CODES_PER_BATCH,
-  MIN_ACTIVATION_CODES_PER_BATCH,
-} from "@repo/shared/constants";
 import { PaginationControls } from "@repo/ui/pagination-controls";
-import { AlertCircle, FileText, KeyRound, Plus, Settings2 } from "lucide-react";
-import Link from "next/link";
-import { useTranslations } from "next-intl";
-import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { AlertCircle, FileText, KeyRound, Plus, Settings2 } from "lucide-react";
+import { useTranslations } from "next-intl";
+import Link from "next/link";
+import { useState } from "react";
 import { ACTIVATION_CODE_BATCH_STATUSES } from "./activation-code-batches.constants";
 import { ActivationCodeBatchesTable } from "./components/activation-code-batches-table";
 import { ActivationCodePrintJobsDialog } from "./components/activation-code-print-jobs-panel";
@@ -53,6 +56,7 @@ export function ActivationCodeBatchesView() {
   const canExtend = hasPermission(PERMISSIONS.ACTIVATION_CODE_BATCH_EXTEND);
   const [isPrintJobsOpen, setPrintJobsOpen] = useState(false);
   const data = directory.query.data;
+  const creationPolicy = directory.creationPolicyQuery.data;
   const renameMutation = useMutation({
     mutationFn: ({
       batchId,
@@ -134,7 +138,7 @@ export function ActivationCodeBatchesView() {
               </DialogDescription>
             </div>
             <form
-              className="space-y-5"
+              className="space-y-4"
               onSubmit={(event) => {
                 event.preventDefault();
                 void directory.createMutation
@@ -155,12 +159,43 @@ export function ActivationCodeBatchesView() {
                 />
               </label>
               <label className="block space-y-2 text-sm font-medium text-slate-900 dark:text-slate-100">
+                {t("prefixLabel")}
+                <Input
+                  autoComplete="off"
+                  maxLength={MAX_ACTIVATION_CODE_PREFIX_LENGTH}
+                  minLength={MIN_ACTIVATION_CODE_PREFIX_LENGTH}
+                  onChange={(event) =>
+                    directory.setPrefix(
+                      event.target.value
+                        .toUpperCase()
+                        .replace(/[^A-Z0-9]/g, "")
+                        .slice(0, MAX_ACTIVATION_CODE_PREFIX_LENGTH),
+                    )
+                  }
+                  pattern={ACTIVATION_CODE_PREFIX_PATTERN.source}
+                  placeholder={t("prefixPlaceholder")}
+                  required
+                  value={directory.prefix}
+                />
+                <span className="block text-xs font-normal leading-5 text-slate-500 dark:text-slate-400">
+                  {t("prefixDescription", {
+                    code: `${directory.prefix || "SP"}-7BW2K9...`,
+                  })}
+                </span>
+              </label>
+              <label className="block space-y-2 text-sm font-medium text-slate-900 dark:text-slate-100">
                 {t("quantityLabel")}
                 <Input
                   autoFocus
                   inputMode="numeric"
-                  max={MAX_ACTIVATION_CODES_PER_BATCH}
-                  min={MIN_ACTIVATION_CODES_PER_BATCH}
+                  max={
+                    creationPolicy?.maxBatchQuantity ??
+                    MAX_ACTIVATION_CODES_PER_BATCH
+                  }
+                  min={
+                    creationPolicy?.minBatchQuantity ??
+                    MIN_ACTIVATION_CODES_PER_BATCH
+                  }
                   onChange={(event) =>
                     directory.setQuantity(event.target.value)
                   }
@@ -169,7 +204,15 @@ export function ActivationCodeBatchesView() {
                   value={directory.quantity}
                 />
                 <span className="block text-xs font-normal leading-5 text-slate-500 dark:text-slate-400">
-                  {t("quantityDescription")}
+                  {creationPolicy
+                    ? t("quantityDescription", {
+                        default: creationPolicy.defaultBatchQuantity,
+                        min: creationPolicy.minBatchQuantity,
+                        max: creationPolicy.maxBatchQuantity,
+                      })
+                    : directory.creationPolicyQuery.isError
+                      ? t("quantityPolicyError")
+                      : t("quantityPolicyLoading")}
                 </span>
               </label>
               <div className="flex justify-end gap-2">

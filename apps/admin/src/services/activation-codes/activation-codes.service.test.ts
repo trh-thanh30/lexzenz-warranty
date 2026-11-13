@@ -3,6 +3,30 @@ import test from "node:test";
 import { createActivationCodesService } from "./create-activation-codes.service.ts";
 import type { ActivationCodesHttpClient } from "./activation-codes.types.ts";
 
+test("loads the effective activation batch creation policy", async () => {
+  const calls: unknown[] = [];
+  const policy = {
+    defaultBatchQuantity: 250,
+    minBatchQuantity: 100,
+    maxBatchQuantity: 500,
+  };
+  const http = {
+    async get(url: string) {
+      calls.push({ url });
+      return { data: { success: true, data: policy } };
+    },
+  };
+
+  const result = await createActivationCodesService(
+    http as unknown as ActivationCodesHttpClient,
+  ).getBatchCreationPolicy();
+
+  assert.deepEqual(calls, [
+    { url: "/activation-code-batches/creation-policy" },
+  ]);
+  assert.equal(result, policy);
+});
+
 test("requesting a print job sends the selected label range", async () => {
   const calls: unknown[] = [];
   const job = { id: "job-id", status: "QUEUED" };

@@ -138,16 +138,73 @@ describe('CreateActivationCodeBatchUseCase', () => {
     });
 
     expect(productsRepository.findById).not.toHaveBeenCalled();
+    expect(generator.executeBatch).toHaveBeenCalledWith(50, 'SP');
     expect(batchesRepository.create).toHaveBeenCalledWith(
       expect.objectContaining({
+        codePrefix: 'SP',
         sourceProductId: undefined,
         productSku: undefined,
         productName: undefined,
         quantity: 50,
       }),
     );
+    expect(result.prefix).toBe('SP');
     expect(result.codes).toEqual(plaintextCodes);
   });
+
+  it('normalizes and persists a custom prefix for every code in the batch', async () => {
+    const plaintextCodes = Array.from(
+      { length: 50 },
+      (_, index) => `LEX-CODE${index + 1}`,
+    );
+    generator.executeBatch.mockReturnValue(plaintextCodes);
+    cryptoService.hash.mockImplementation((code: string) => `hash:${code}`);
+    cryptoService.encrypt.mockImplementation(
+      (code: string) => `encrypted:${code}`,
+    );
+    batchesRepository.create.mockImplementation((input) =>
+      Promise.resolve({
+        id: 'custom-prefix-batch-id',
+        batch_code: input.batchCode,
+        batch_name: input.batchName,
+        code_prefix: input.codePrefix,
+        source_product_id: null,
+        product_sku: null,
+        product_name: null,
+        quantity: input.quantity,
+        expires_at: input.expiresAt,
+        created_at: new Date(),
+      }),
+    );
+
+    const result = await useCase.execute({
+      prefix: ' lex ',
+      quantity: 50,
+      createdById: 'admin-id',
+    });
+
+    expect(generator.executeBatch).toHaveBeenCalledWith(50, 'LEX');
+    expect(batchesRepository.create).toHaveBeenCalledWith(
+      expect.objectContaining({ codePrefix: 'LEX' }),
+    );
+    expect(result.prefix).toBe('LEX');
+    expect(result.codes).toEqual(plaintextCodes);
+  });
+
+  it.each(['A', 'TOO-LONG-PREFIX', 'LÉX', 'LEX_1'])(
+    'rejects invalid prefix %s',
+    async (prefix) => {
+      await expect(
+        useCase.execute({
+          prefix,
+          quantity: 50,
+          createdById: 'admin-id',
+        }),
+      ).rejects.toMatchObject({
+        code: 'ACTIVATION_CODE_PREFIX_INVALID',
+      });
+    },
+  );
 
   it('rejects an inactive product', async () => {
     productsRepository.findById.mockResolvedValue({

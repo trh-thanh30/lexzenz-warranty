@@ -597,6 +597,7 @@ model ActivationCodeBatch {
   id                       String           @id @default(uuid()) @db.Uuid
   batch_code               String           @unique
   batch_name               String
+  code_prefix              String           @default("SP") @db.VarChar(8)
   source_product_id        String?          @db.Uuid
   product_sku              String?
   product_name             String?

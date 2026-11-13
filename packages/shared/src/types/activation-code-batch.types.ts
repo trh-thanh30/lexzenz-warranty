@@ -3,6 +3,12 @@ import type { ACTIVATION_CODE_BATCH_REVOKE_SCOPES } from "../constants/activatio
 export type ActivationCodeBatchRevokeScope =
   (typeof ACTIVATION_CODE_BATCH_REVOKE_SCOPES)[number];
 
+export type ActivationCodeBatchCreationPolicy = {
+  defaultBatchQuantity: number;
+  minBatchQuantity: number;
+  maxBatchQuantity: number;
+};
+
 export type RevokeActivationCodeBatchRequest = {
   scope?: ActivationCodeBatchRevokeScope;
 };

@@ -155,15 +155,22 @@ function ActivationCodeBatchTableRow({
   onExtend: ActivationCodeBatchesTableProps["onExtend"];
 }) {
   const locale = useLocale();
+  const t = useTranslations("ActivationCodeBatches");
 
   return (
     <TableRow>
       <TableCell className="font-medium text-slate-950 dark:text-slate-50">
         <div>
           <p>{batch.batchName}</p>
-          <p className="mt-0.5 text-xs font-normal text-slate-500 dark:text-slate-400">
-            {batch.batchCode}
-          </p>
+          <div className="mt-0.5 flex items-center gap-2 text-xs font-normal text-slate-500 dark:text-slate-400">
+            <span>{batch.batchCode}</span>
+            <span
+              className="rounded-sm bg-slate-100 px-1.5 py-0.5 font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              title={t("prefixLabel")}
+            >
+              {batch.prefix}
+            </span>
+          </div>
         </div>
       </TableCell>
       <TableCell className="tabular-nums">{batch.quantity}</TableCell>
@@ -219,9 +226,15 @@ function ActivationCodeBatchMobileCard({
         <div className="min-w-0">
           <div className="truncate font-medium text-slate-950 dark:text-slate-50">
             <p className="truncate font-medium">{batch.batchName}</p>
-            <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
-              {batch.batchCode}
-            </p>
+            <div className="mt-0.5 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <span className="truncate">{batch.batchCode}</span>
+              <span
+                className="shrink-0 rounded-sm bg-slate-100 px-1.5 py-0.5 font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                title={t("prefixLabel")}
+              >
+                {batch.prefix}
+              </span>
+            </div>
           </div>
           <ProductSummary batch={batch} />
         </div>

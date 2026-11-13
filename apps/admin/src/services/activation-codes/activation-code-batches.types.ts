@@ -10,6 +10,7 @@ export type ActivationCodeBatchListItem = {
   id: string;
   batchCode: string;
   batchName: string;
+  prefix: string;
   productSku: string;
   productName: string;
   quantity: number;
@@ -32,6 +33,7 @@ export type ActivationCodeBatchListQuery = {
 
 export type CreateActivationCodeBatchBody = {
   batchName?: string;
+  prefix?: string;
   sourceProductId?: string;
   quantity?: number;
 };
@@ -40,6 +42,7 @@ export type CreateActivationCodeBatchResult = {
   id: string;
   batchCode: string;
   batchName: string;
+  prefix: string;
   quantity: number;
   expiresAt: string;
 };
