@@ -21,6 +21,7 @@ describe('ActivationCodeBatchesRepository batch revocation', () => {
     expect(updateMany).toHaveBeenCalledWith({
       where: {
         batch_id: 'batch-id',
+        batch: { is: { deleted_at: null } },
         status: 'AVAILABLE',
         product_id: null,
         request: { is: null },
@@ -64,6 +65,7 @@ describe('ActivationCodeBatchesRepository batch revocation', () => {
     expect(updateMany).toHaveBeenCalledWith({
       where: {
         batch_id: 'batch-id',
+        batch: { is: { deleted_at: null } },
         status: 'AVAILABLE',
         request: { is: null },
         request_items: { none: {} },
