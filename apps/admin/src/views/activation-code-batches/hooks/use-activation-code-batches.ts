@@ -19,6 +19,8 @@ import { activationCodesService } from "@/src/services/activation-codes/activati
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
+const ACTIVATION_CODE_BATCHES_PAGE_SIZE = 10;
+
 export function useActivationCodeBatches() {
   const t = useTranslations("ActivationCodeBatches");
   const toast = useToast();
@@ -30,6 +32,7 @@ export function useActivationCodeBatches() {
   const canRevoke = hasPermission(PERMISSIONS.ACTIVATION_CODE_BATCH_REVOKE);
   const canDelete = hasPermission(PERMISSIONS.ACTIVATION_CODE_BATCH_DELETE);
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(ACTIVATION_CODE_BATCHES_PAGE_SIZE);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<ActivationCodeReportStatus | "">("");
   const [deletionStatus, setDeletionStatus] =
@@ -44,7 +47,7 @@ export function useActivationCodeBatches() {
     enabled: Boolean(user) && canView,
     queryFn: () =>
       activationCodesService.listBatches({
-        limit: 20,
+        limit: pageSize,
         page,
         search: debouncedSearch || undefined,
         status: status || undefined,
@@ -52,7 +55,7 @@ export function useActivationCodeBatches() {
       }),
     queryKey: [
       "activation-code-batches",
-      { debouncedSearch, deletionStatus, page, status },
+      { debouncedSearch, deletionStatus, page, pageSize, status },
     ],
   });
   const creationPolicyQuery = useQuery({
@@ -131,6 +134,7 @@ export function useActivationCodeBatches() {
     exportMutation,
     isCreateOpen,
     page,
+    pageSize,
     prefix,
     query,
     search,
@@ -140,6 +144,10 @@ export function useActivationCodeBatches() {
     setCreateOpen,
     setBatchName,
     setPage,
+    setPageSize: (value: number) => {
+      setPage(1);
+      setPageSize(value);
+    },
     setPrefix,
     setSearch: (value: string) => {
       setPage(1);

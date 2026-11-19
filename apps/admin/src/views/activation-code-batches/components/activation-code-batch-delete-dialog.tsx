@@ -28,6 +28,21 @@ export function ActivationCodeBatchDeleteDialog({
     queryKey: ["activation-code-batches", batch.id, "delete-preview"],
   });
   const data = preview.data;
+  const blockers = data
+    ? [
+        data.pendingApprovalCount > 0
+          ? t("deleteBlockedPending", { count: data.pendingApprovalCount })
+          : null,
+        data.protectedAvailableCount > 0
+          ? t("deleteBlockedProtected", {
+              count: data.protectedAvailableCount,
+            })
+          : null,
+        data.runningPrintJobCount > 0
+          ? t("deleteBlockedPrinting", { count: data.runningPrintJobCount })
+          : null,
+      ].filter((reason): reason is string => Boolean(reason))
+    : [];
   const description = preview.isPending
     ? t("deletePreviewLoading")
     : preview.isError
@@ -39,9 +54,10 @@ export function ActivationCodeBatchDeleteDialog({
             revocable: data.revocableCount,
           })
         : t("deleteBlockedDescription", {
-            protected: data?.protectedAvailableCount ?? 0,
-            pending: data?.pendingApprovalCount ?? 0,
-            printing: data?.runningPrintJobCount ?? 0,
+            activated: data?.activatedCount ?? 0,
+            name: batch.batchName,
+            reasons: blockers.join(" "),
+            revocable: data?.revocableCount ?? 0,
           });
 
   return (

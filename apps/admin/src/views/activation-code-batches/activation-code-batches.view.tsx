@@ -33,7 +33,14 @@ import {
 } from "@repo/ui";
 import { PaginationControls } from "@repo/ui/pagination-controls";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AlertCircle, FileText, KeyRound, Plus, Settings2 } from "lucide-react";
+import {
+  AlertCircle,
+  FileText,
+  KeyRound,
+  Plus,
+  Search,
+  Settings2,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
@@ -249,20 +256,30 @@ export function ActivationCodeBatchesView() {
           open={isPrintJobsOpen}
         />
         <Card>
-          <CardHeader className="gap-4 xl:flex-row xl:items-end xl:justify-between">
+          <CardHeader className="gap-4">
             <div>
               <CardTitle>{t("directoryTitle")}</CardTitle>
               <CardDescription className="mt-1.5">
                 {t("directoryDescription")}
               </CardDescription>
             </div>
-            <div className="grid w-full gap-3 sm:grid-cols-2 xl:w-auto xl:grid-cols-[22rem_13rem_13rem]">
-              <Input
-                aria-label={t("searchLabel")}
-                onChange={(event) => directory.setSearch(event.target.value)}
-                placeholder={t("searchPlaceholder")}
-                value={directory.search}
-              />
+            <div
+              className={
+                directory.canDelete
+                  ? "grid grid-cols-1 gap-3 md:grid-cols-3"
+                  : "grid grid-cols-1 gap-3 md:grid-cols-2"
+              }
+            >
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+                <Input
+                  aria-label={t("searchLabel")}
+                  className="pl-9"
+                  onChange={(event) => directory.setSearch(event.target.value)}
+                  placeholder={t("searchPlaceholder")}
+                  value={directory.search}
+                />
+              </div>
               <SelectControl
                 aria-label={t("statusLabel")}
                 onValueChange={(value) =>
@@ -318,7 +335,10 @@ export function ActivationCodeBatchesView() {
                 title={t("retry")}
               />
             ) : data?.items.length ? (
-              <>
+              <div
+                className="scroll-mt-24"
+                id="activation-code-batches-directory-results"
+              >
                 <ActivationCodeBatchesTable
                   canExtend={canExtend}
                   canPrint={canPrint}
@@ -404,13 +424,20 @@ export function ActivationCodeBatchesView() {
                 <PaginationControls
                   nextLabel={t("next")}
                   onPageChange={directory.setPage}
+                  onPageSizeChange={directory.setPageSize}
                   page={data.meta.page}
-                  pageSize={data.meta.limit}
+                  pageSize={directory.pageSize}
+                  pageSizeLabel={t("pageSize")}
                   previousLabel={t("previous")}
-                  summary={t("summary", { total: data.meta.total })}
+                  scrollTargetId="activation-code-batches-directory-results"
+                  summary={t("pagination", {
+                    page: data.meta.page,
+                    total: data.meta.total,
+                    totalPages: Math.max(data.meta.totalPages, 1),
+                  })}
                   totalPages={data.meta.totalPages}
                 />
-              </>
+              </div>
             ) : (
               <StatePanel
                 description={t("emptyDescription")}
