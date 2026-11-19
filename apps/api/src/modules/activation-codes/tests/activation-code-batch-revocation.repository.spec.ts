@@ -2,12 +2,12 @@ import { ActivationCodeBatchesRepository } from '@/modules/activation-codes/repo
 
 describe('ActivationCodeBatchesRepository batch revocation', () => {
   it('revokes only unused, unassigned codes in the safe scope', async () => {
-    const findUnique = jest.fn().mockResolvedValue({ id: 'batch-id' });
+    const findFirst = jest.fn().mockResolvedValue({ id: 'batch-id' });
     const updateMany = jest.fn().mockResolvedValue({ count: 2 });
     const transaction = jest.fn(
       (operation: (tx: unknown) => Promise<unknown>) =>
         operation({
-          activationCodeBatch: { findUnique },
+          activationCodeBatch: { findFirst },
           activationCode: { updateMany },
         }),
     );
@@ -32,6 +32,10 @@ describe('ActivationCodeBatchesRepository batch revocation', () => {
         revoked_at: expect.any(Date),
       },
     });
+    expect(findFirst).toHaveBeenCalledWith({
+      where: { id: 'batch-id', deleted_at: null },
+      select: { id: true },
+    });
     expect(result).toEqual({
       batchId: 'batch-id',
       scope: 'UNASSIGNED_ONLY',
@@ -40,12 +44,12 @@ describe('ActivationCodeBatchesRepository batch revocation', () => {
   });
 
   it('atomically revokes assigned unused codes and releases their products', async () => {
-    const findUnique = jest.fn().mockResolvedValue({ id: 'batch-id' });
+    const findFirst = jest.fn().mockResolvedValue({ id: 'batch-id' });
     const updateMany = jest.fn().mockResolvedValue({ count: 3 });
     const transaction = jest.fn(
       (operation: (tx: unknown) => Promise<unknown>) =>
         operation({
-          activationCodeBatch: { findUnique },
+          activationCodeBatch: { findFirst },
           activationCode: { updateMany },
         }),
     );
@@ -79,7 +83,7 @@ describe('ActivationCodeBatchesRepository batch revocation', () => {
   });
 
   it('previews revocable codes separately from protected codes', async () => {
-    const findUnique = jest.fn().mockResolvedValue({ id: 'batch-id' });
+    const findFirst = jest.fn().mockResolvedValue({ id: 'batch-id' });
     const count = jest
       .fn()
       .mockResolvedValueOnce(12)
@@ -90,7 +94,7 @@ describe('ActivationCodeBatchesRepository batch revocation', () => {
     const transaction = jest.fn(
       (operation: (tx: unknown) => Promise<unknown>) =>
         operation({
-          activationCodeBatch: { findUnique },
+          activationCodeBatch: { findFirst },
           activationCode: { count },
         }),
     );
@@ -108,6 +112,10 @@ describe('ActivationCodeBatchesRepository batch revocation', () => {
       assignedRevocableCount: 3,
       requestProtectedCount: 2,
       activatedProtectedCount: 2,
+    });
+    expect(findFirst).toHaveBeenCalledWith({
+      where: { id: 'batch-id', deleted_at: null },
+      select: { id: true },
     });
     expect(count).toHaveBeenNthCalledWith(2, {
       where: expect.objectContaining({

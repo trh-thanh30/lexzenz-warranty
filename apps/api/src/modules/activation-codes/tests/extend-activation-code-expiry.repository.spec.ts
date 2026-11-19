@@ -5,7 +5,7 @@ describe('ActivationCodeBatchesRepository.extendCodeExpiry', () => {
   const now = new Date('2026-09-10T00:00:00.000Z');
 
   it('extends from the current expiry and clamps the target month end', async () => {
-    const findUnique = jest.fn().mockResolvedValue({
+    const findFirst = jest.fn().mockResolvedValue({
       id: 'code-id',
       status: activation_code_status.AVAILABLE,
       expires_at: new Date('2027-01-31T10:30:00.000Z'),
@@ -14,7 +14,7 @@ describe('ActivationCodeBatchesRepository.extendCodeExpiry', () => {
     const repository = new ActivationCodeBatchesRepository(
       {
         $transaction: (operation: (tx: unknown) => Promise<unknown>) =>
-          operation({ activationCode: { findUnique, updateMany } }),
+          operation({ activationCode: { findFirst, updateMany } }),
       } as never,
       {} as never,
     );
@@ -37,6 +37,13 @@ describe('ActivationCodeBatchesRepository.extendCodeExpiry', () => {
       },
       data: { expires_at: new Date('2027-02-28T10:30:00.000Z') },
     });
+    expect(findFirst).toHaveBeenCalledWith({
+      where: {
+        id: 'code-id',
+        batch: { is: { deleted_at: null } },
+      },
+      select: { id: true, status: true, expires_at: true },
+    });
   });
 
   it.each([
@@ -48,7 +55,7 @@ describe('ActivationCodeBatchesRepository.extendCodeExpiry', () => {
         $transaction: (operation: (tx: unknown) => Promise<unknown>) =>
           operation({
             activationCode: {
-              findUnique: jest.fn().mockResolvedValue({
+              findFirst: jest.fn().mockResolvedValue({
                 id: 'code-id',
                 status,
                 expires_at: new Date('2027-01-01T00:00:00.000Z'),
@@ -71,7 +78,7 @@ describe('ActivationCodeBatchesRepository.extendCodeExpiry', () => {
         $transaction: (operation: (tx: unknown) => Promise<unknown>) =>
           operation({
             activationCode: {
-              findUnique: jest.fn().mockResolvedValue({
+              findFirst: jest.fn().mockResolvedValue({
                 id: 'code-id',
                 status: activation_code_status.EXPIRED,
                 expires_at: now,
