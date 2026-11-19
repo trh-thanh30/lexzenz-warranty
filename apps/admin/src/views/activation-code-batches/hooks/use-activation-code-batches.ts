@@ -2,6 +2,7 @@
 
 import { useDebounce } from "@repo/hooks";
 import type {
+  ActivationCodeBatchDeletionStatus,
   ActivationCodeBatchRevokeScope,
   ActivationCodeReportStatus,
 } from "@repo/shared";
@@ -27,9 +28,12 @@ export function useActivationCodeBatches() {
   const canView = hasPermission(PERMISSIONS.ACTIVATION_CODE_BATCH_VIEW);
   const canCreate = hasPermission(PERMISSIONS.ACTIVATION_CODE_BATCH_CREATE);
   const canRevoke = hasPermission(PERMISSIONS.ACTIVATION_CODE_BATCH_REVOKE);
+  const canDelete = hasPermission(PERMISSIONS.ACTIVATION_CODE_BATCH_DELETE);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<ActivationCodeReportStatus | "">("");
+  const [deletionStatus, setDeletionStatus] =
+    useState<ActivationCodeBatchDeletionStatus>("ACTIVE");
   const [isCreateOpen, setCreateOpen] = useState(false);
   const [batchName, setBatchName] = useState("");
   const [prefix, setPrefix] = useState(DEFAULT_ACTIVATION_CODE_PREFIX);
@@ -44,8 +48,12 @@ export function useActivationCodeBatches() {
         page,
         search: debouncedSearch || undefined,
         status: status || undefined,
+        deletionStatus,
       }),
-    queryKey: ["activation-code-batches", { debouncedSearch, page, status }],
+    queryKey: [
+      "activation-code-batches",
+      { debouncedSearch, deletionStatus, page, status },
+    ],
   });
   const creationPolicyQuery = useQuery({
     enabled: Boolean(user) && canCreate && isCreateOpen,
@@ -91,13 +99,34 @@ export function useActivationCodeBatches() {
     },
     onError: () => toast.error(t("excel.exportError")),
   });
+  const deleteMutation = useMutation({
+    mutationFn: (batchId: string) =>
+      activationCodesService.deleteBatch(batchId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: ["activation-code-batches"],
+      });
+    },
+  });
+  const restoreMutation = useMutation({
+    mutationFn: (batchId: string) =>
+      activationCodesService.restoreBatch(batchId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: ["activation-code-batches"],
+      });
+    },
+  });
 
   return {
     canView,
     canCreate,
     canRevoke,
+    canDelete,
     batchName,
     createMutation,
+    deleteMutation,
+    deletionStatus,
     creationPolicyQuery,
     exportMutation,
     isCreateOpen,
@@ -107,6 +136,7 @@ export function useActivationCodeBatches() {
     search,
     quantity,
     revokeMutation,
+    restoreMutation,
     setCreateOpen,
     setBatchName,
     setPage,
@@ -119,6 +149,10 @@ export function useActivationCodeBatches() {
     setStatus: (value: ActivationCodeReportStatus | "") => {
       setPage(1);
       setStatus(value);
+    },
+    setDeletionStatus: (value: ActivationCodeBatchDeletionStatus) => {
+      setPage(1);
+      setDeletionStatus(value);
     },
     status,
   };

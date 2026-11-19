@@ -256,7 +256,7 @@ export function ActivationCodeBatchesView() {
                 {t("directoryDescription")}
               </CardDescription>
             </div>
-            <div className="grid w-full gap-3 sm:grid-cols-2 xl:w-auto xl:grid-cols-[22rem_13rem]">
+            <div className="grid w-full gap-3 sm:grid-cols-2 xl:w-auto xl:grid-cols-[22rem_13rem_13rem]">
               <Input
                 aria-label={t("searchLabel")}
                 onChange={(event) => directory.setSearch(event.target.value)}
@@ -277,6 +277,23 @@ export function ActivationCodeBatchesView() {
                 ]}
                 value={directory.status}
               />
+              {directory.canDelete ? (
+                <SelectControl
+                  aria-label={t("deletionStatusLabel")}
+                  onValueChange={(value) =>
+                    directory.setDeletionStatus(
+                      value as typeof directory.deletionStatus,
+                    )
+                  }
+                  options={(["ACTIVE", "DELETED", "ALL"] as const).map(
+                    (value) => ({
+                      label: t(`deletionStatuses.${value}`),
+                      value,
+                    }),
+                  )}
+                  value={directory.deletionStatus}
+                />
+              ) : null}
             </div>
           </CardHeader>
           <CardContent className="px-3 sm:px-6">
@@ -306,6 +323,7 @@ export function ActivationCodeBatchesView() {
                   canExtend={canExtend}
                   canPrint={canPrint}
                   canRevoke={directory.canRevoke}
+                  canDelete={directory.canDelete}
                   items={data.items}
                   onJobRequested={printJobs.add}
                   onRevoke={async (batch, scope) => {
@@ -349,6 +367,38 @@ export function ActivationCodeBatchesView() {
                         skipped,
                       }),
                     );
+                  }}
+                  onDelete={async (batch) => {
+                    try {
+                      const result = await directory.deleteMutation.mutateAsync(
+                        batch.id,
+                      );
+                      toast.success(
+                        t("deleted", { count: result.revokedCount }),
+                      );
+                    } catch (error) {
+                      toast.error(
+                        getLocalizedApiError(error, t, {
+                          apiErrors: tApiErrors,
+                          fallbackKey: "deleteError",
+                        }),
+                      );
+                      throw error;
+                    }
+                  }}
+                  onRestore={async (batch) => {
+                    try {
+                      await directory.restoreMutation.mutateAsync(batch.id);
+                      toast.success(t("restored"));
+                    } catch (error) {
+                      toast.error(
+                        getLocalizedApiError(error, t, {
+                          apiErrors: tApiErrors,
+                          fallbackKey: "restoreError",
+                        }),
+                      );
+                      throw error;
+                    }
                   }}
                 />
                 <PaginationControls

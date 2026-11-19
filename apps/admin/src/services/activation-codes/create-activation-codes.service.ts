@@ -14,6 +14,9 @@ import type {
   RequestActivationCodePrintJobQuery,
   RevokeActivationCodeBatchRequest,
   ActivationCodeBatchCreationPolicy,
+  ActivationCodeBatchDeletePreview,
+  ActivationCodeBatchRestoreResult,
+  ActivationCodeBatchSoftDeleteResult,
 } from "@repo/shared";
 import { unwrap, unwrapBlob } from "../service.utils";
 import type {
@@ -174,6 +177,36 @@ export function createActivationCodesService(http: ActivationCodesHttpClient) {
       return unwrap(
         await http.get<ActivationCodeBatchRevokePreview>(
           `/activation-code-batches/${batchId}/revoke-preview`,
+        ),
+      );
+    },
+
+    async getBatchDeletePreview(
+      batchId: string,
+    ): Promise<ActivationCodeBatchDeletePreview> {
+      return unwrap(
+        await http.get<ActivationCodeBatchDeletePreview>(
+          `/activation-code-batches/${batchId}/delete-preview`,
+        ),
+      );
+    },
+
+    async deleteBatch(
+      batchId: string,
+    ): Promise<ActivationCodeBatchSoftDeleteResult> {
+      return unwrap(
+        await http.delete<ActivationCodeBatchSoftDeleteResult>(
+          `/activation-code-batches/${batchId}`,
+        ),
+      );
+    },
+
+    async restoreBatch(
+      batchId: string,
+    ): Promise<ActivationCodeBatchRestoreResult> {
+      return unwrap(
+        await http.patch<ActivationCodeBatchRestoreResult>(
+          `/activation-code-batches/${batchId}/restore`,
         ),
       );
     },

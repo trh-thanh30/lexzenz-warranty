@@ -476,3 +476,62 @@ test("extends an activation-code batch by the requested number of months", async
   ]);
   assert.equal(result, response);
 });
+
+test("loads deletion preview, soft deletes, and restores an activation-code batch", async () => {
+  const calls: unknown[] = [];
+  const preview = {
+    batchId: "batch-id",
+    availableCount: 0,
+    revocableCount: 0,
+    protectedAvailableCount: 0,
+    pendingApprovalCount: 0,
+    runningPrintJobCount: 0,
+    activatedCount: 2,
+    canDelete: true,
+  };
+  const http = {
+    async get(url: string) {
+      calls.push({ method: "GET", url });
+      return { data: { success: true, data: preview } };
+    },
+    async delete(url: string) {
+      calls.push({ method: "DELETE", url });
+      return {
+        data: {
+          success: true,
+          data: {
+            batchId: "batch-id",
+            deletedAt: "2026-11-19T00:00:00.000Z",
+            deletedById: "user-id",
+            revokedCount: 0,
+          },
+        },
+      };
+    },
+    async patch(url: string) {
+      calls.push({ method: "PATCH", url });
+      return {
+        data: { success: true, data: { batchId: "batch-id", restored: true } },
+      };
+    },
+  };
+  const service = createActivationCodesService(
+    http as unknown as ActivationCodesHttpClient,
+  );
+
+  assert.equal(await service.getBatchDeletePreview("batch-id"), preview);
+  await service.deleteBatch("batch-id");
+  await service.restoreBatch("batch-id");
+
+  assert.deepEqual(calls, [
+    {
+      method: "GET",
+      url: "/activation-code-batches/batch-id/delete-preview",
+    },
+    { method: "DELETE", url: "/activation-code-batches/batch-id" },
+    {
+      method: "PATCH",
+      url: "/activation-code-batches/batch-id/restore",
+    },
+  ]);
+});

@@ -1,4 +1,4 @@
-import type { HttpGet, HttpWrite } from "../service.types";
+import type { HttpDelete, HttpGet, HttpWrite } from "../service.types";
 import type {
   ActivationCodeBatchCreationPolicy,
   ActivationCodeBatchRevokePreview,
@@ -18,6 +18,7 @@ export type ActivationCodesHttpClient = {
   get: HttpGet;
   post: HttpWrite;
   patch: HttpWrite;
+  delete: HttpDelete;
 };
 
 export type ActivationCodeReportFilters = {

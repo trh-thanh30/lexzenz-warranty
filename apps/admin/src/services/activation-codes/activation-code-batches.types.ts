@@ -4,6 +4,7 @@ import type {
   ActivationCodeAssignedProduct,
   ActivationCodeDetailList,
   ActivationCodePrefixChangeSummary,
+  ActivationCodeBatchDeletionStatus,
   PaginatedResponse,
 } from "@repo/shared";
 
@@ -21,6 +22,8 @@ export type ActivationCodeBatchListItem = {
   createdAt: string;
   statusCounts: Partial<Record<ActivationCodeReportStatus, number>>;
   prefixHistory: ActivationCodePrefixChangeSummary[];
+  deletedAt: string | null;
+  deletedBy: { id: string; name: string } | null;
 };
 
 export type ActivationCodeBatchList =
@@ -31,6 +34,7 @@ export type ActivationCodeBatchListQuery = {
   limit?: number;
   search?: string;
   status?: ActivationCodeReportStatus;
+  deletionStatus?: ActivationCodeBatchDeletionStatus;
 };
 
 export type CreateActivationCodeBatchBody = {

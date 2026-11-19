@@ -1,7 +1,13 @@
-import type { ACTIVATION_CODE_BATCH_REVOKE_SCOPES } from "../constants/activation-code-batches.ts";
+import type {
+  ACTIVATION_CODE_BATCH_DELETION_STATUSES,
+  ACTIVATION_CODE_BATCH_REVOKE_SCOPES,
+} from "../constants/activation-code-batches.ts";
 
 export type ActivationCodeBatchRevokeScope =
   (typeof ACTIVATION_CODE_BATCH_REVOKE_SCOPES)[number];
+
+export type ActivationCodeBatchDeletionStatus =
+  (typeof ACTIVATION_CODE_BATCH_DELETION_STATUSES)[number];
 
 export type ActivationCodeBatchCreationPolicy = {
   defaultBatchQuantity: number;
@@ -34,4 +40,27 @@ export type ActivationCodeBatchRevokeResult = {
   batchId: string;
   scope: ActivationCodeBatchRevokeScope;
   revokedCount: number;
+};
+
+export type ActivationCodeBatchDeletePreview = {
+  batchId: string;
+  availableCount: number;
+  revocableCount: number;
+  protectedAvailableCount: number;
+  pendingApprovalCount: number;
+  runningPrintJobCount: number;
+  activatedCount: number;
+  canDelete: boolean;
+};
+
+export type ActivationCodeBatchSoftDeleteResult = {
+  batchId: string;
+  deletedAt: string;
+  deletedById: string;
+  revokedCount: number;
+};
+
+export type ActivationCodeBatchRestoreResult = {
+  batchId: string;
+  restored: boolean;
 };
