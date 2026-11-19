@@ -9,7 +9,7 @@ function readViewSource(relativePath: string) {
 const tablePolicies = [
   {
     file: "./categories/components/categories-table.tsx",
-    tableClass: "min-w-[920px] whitespace-nowrap",
+    tableClass: "min-w-[820px] whitespace-nowrap",
   },
   {
     file: "./customers/components/customers-table.tsx",

@@ -1,6 +1,5 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
 import {
   Button,
   Dialog,
@@ -9,6 +8,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@repo/ui";
+import { Loader2 } from "lucide-react";
 
 type ConfirmActionDialogProps = {
   cancelLabel: string;

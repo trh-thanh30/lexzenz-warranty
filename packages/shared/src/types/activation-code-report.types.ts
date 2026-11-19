@@ -98,6 +98,7 @@ export type ActivationCodeHistoryLink = {
 
 export type ActivationCodeDetailList = {
   items: ActivationCodeDetail[];
+  batchDeletedAt?: string | null;
   meta: {
     page: number;
     limit: number;

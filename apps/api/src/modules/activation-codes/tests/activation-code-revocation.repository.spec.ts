@@ -13,6 +13,7 @@ describe('ActivationCodeBatchesRepository code revocation', () => {
     expect(updateMany).toHaveBeenCalledWith({
       where: {
         id: 'code-id',
+        batch: { is: { deleted_at: null } },
         status: 'AVAILABLE',
         request: { is: null },
         request_items: { none: {} },

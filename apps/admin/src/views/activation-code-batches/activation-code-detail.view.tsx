@@ -194,6 +194,7 @@ export function ActivationCodeDetailView({
     [t],
   );
   const data = query.data;
+  const isDeletedBatch = Boolean(!productId && data?.batchDeletedAt);
 
   return (
     <PermissionGuard permissions={[PERMISSIONS.ACTIVATION_CODE_BATCH_VIEW]}>
@@ -206,6 +207,11 @@ export function ActivationCodeDetailView({
         title={t("title")}
       >
         {beforeDirectory}
+        {isDeletedBatch ? (
+          <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
+            {t("deletedBatchReadOnly")}
+          </div>
+        ) : null}
         <Card>
           <CardHeader>
             <CardTitle>{t("directoryTitle")}</CardTitle>
@@ -249,9 +255,9 @@ export function ActivationCodeDetailView({
             ) : data?.items.length ? (
               <>
                 <ActivationCodesTable
-                  canAssignProduct={canAssignProduct}
-                  canExtend={canExtend}
-                  canRevoke={canRevoke}
+                  canAssignProduct={canAssignProduct && !isDeletedBatch}
+                  canExtend={canExtend && !isDeletedBatch}
+                  canRevoke={canRevoke && !isDeletedBatch}
                   items={data.items}
                   locale={locale}
                   showBatchColumn={Boolean(productId)}

@@ -11,14 +11,19 @@ import { addCalendarMonthsUtc } from '@/modules/activation-codes/utils/date.util
 import { Injectable } from '@nestjs/common';
 import {
   activation_code_status,
+  activation_code_print_job_status,
   Prisma,
   warranty_method,
 } from '@prisma/client';
-import type { ActivationCodeBatchRevokeScope } from '@repo/shared';
+import type {
+  ActivationCodeBatchDeletionStatus,
+  ActivationCodeBatchRevokeScope,
+} from '@repo/shared';
 
 export class ProductActivationCodeReplacementConflictError extends Error {}
 export class ProductActivationCodeAssignmentConflictError extends Error {}
 class ActivationCodeBatchExpiryExtensionConflictError extends Error {}
+class ActivationCodeBatchSoftDeleteConflictError extends Error {}
 
 const PREFIX_UPDATE_CHUNK_SIZE = 250;
 
@@ -53,11 +58,17 @@ export class ActivationCodeBatchesRepository {
     limit?: number;
     search?: string;
     status?: activation_code_status;
+    deletionStatus?: ActivationCodeBatchDeletionStatus;
   }) {
     const { page, limit, skip, take } = normalizePagination(filters);
     const search = filters.search?.trim();
     const now = new Date();
     const where: Prisma.ActivationCodeBatchWhereInput = {
+      ...(filters.deletionStatus === 'ALL'
+        ? {}
+        : filters.deletionStatus === 'DELETED'
+          ? { deleted_at: { not: null } }
+          : { deleted_at: null }),
       ...(search
         ? {
             OR: [
@@ -96,6 +107,9 @@ export class ActivationCodeBatchesRepository {
                 },
               },
             },
+            deleted_by: {
+              select: { id: true, full_name: true, username: true },
+            },
             _count: {
               select: {
                 codes: { where: this.buildAssignableWhere({}, now) },
@@ -129,6 +143,15 @@ export class ActivationCodeBatchesRepository {
             quantity: batch.quantity,
             expiresAt: batch.expires_at,
             createdAt: batch.created_at,
+            deletedAt: batch.deleted_at,
+            deletedBy: batch.deleted_by
+              ? {
+                  id: batch.deleted_by.id,
+                  name:
+                    batch.deleted_by.full_name?.trim() ||
+                    batch.deleted_by.username,
+                }
+              : null,
             assignableCount: batch._count.codes,
             assignedCount,
             statusCounts,
@@ -151,10 +174,203 @@ export class ActivationCodeBatchesRepository {
     });
   }
 
-  async revokeBatch(id: string, scope: ActivationCodeBatchRevokeScope) {
+  async getDeletePreview(id: string) {
     return this.prismaService.$transaction(async (tx) => {
       const batch = await tx.activationCodeBatch.findUnique({
         where: { id },
+        select: { id: true, deleted_at: true },
+      });
+      if (!batch) return null;
+
+      const [
+        availableCount,
+        revocableCount,
+        protectedAvailableCount,
+        pendingApprovalCount,
+        runningPrintJobCount,
+        activatedCount,
+      ] = await Promise.all([
+        tx.activationCode.count({
+          where: { batch_id: id, status: activation_code_status.AVAILABLE },
+        }),
+        tx.activationCode.count({
+          where: this.buildRevocableWhere({ batch_id: id }),
+        }),
+        tx.activationCode.count({
+          where: {
+            batch_id: id,
+            status: activation_code_status.AVAILABLE,
+            OR: [
+              { request: { isNot: null } },
+              { request_items: { some: {} } },
+              { warranty: { isNot: null } },
+            ],
+          },
+        }),
+        tx.activationCode.count({
+          where: {
+            batch_id: id,
+            status: activation_code_status.PENDING_APPROVAL,
+          },
+        }),
+        tx.activationCodePrintJob.count({
+          where: {
+            batch_id: id,
+            status: {
+              in: [
+                activation_code_print_job_status.QUEUED,
+                activation_code_print_job_status.PROCESSING,
+              ],
+            },
+          },
+        }),
+        tx.activationCode.count({
+          where: { batch_id: id, status: activation_code_status.ACTIVATED },
+        }),
+      ]);
+
+      return {
+        batchId: id,
+        availableCount,
+        revocableCount,
+        protectedAvailableCount,
+        pendingApprovalCount,
+        runningPrintJobCount,
+        activatedCount,
+        canDelete:
+          !batch.deleted_at &&
+          protectedAvailableCount === 0 &&
+          pendingApprovalCount === 0 &&
+          runningPrintJobCount === 0,
+      };
+    });
+  }
+
+  async softDeleteBatch(input: { batchId: string; deletedById: string }) {
+    try {
+      return await this.prismaService.$transaction(
+        async (tx) => {
+          const batch = await tx.activationCodeBatch.findUnique({
+            where: { id: input.batchId },
+            select: { id: true, deleted_at: true },
+          });
+          if (!batch) return { kind: 'NOT_FOUND' as const };
+          if (batch.deleted_at) return { kind: 'ALREADY_DELETED' as const };
+
+          const [
+            revocableCount,
+            protectedAvailableCount,
+            pendingApprovalCount,
+            runningPrintJobCount,
+          ] = await Promise.all([
+            tx.activationCode.count({
+              where: this.buildRevocableWhere({ batch_id: input.batchId }),
+            }),
+            tx.activationCode.count({
+              where: {
+                batch_id: input.batchId,
+                status: activation_code_status.AVAILABLE,
+                OR: [
+                  { request: { isNot: null } },
+                  { request_items: { some: {} } },
+                  { warranty: { isNot: null } },
+                ],
+              },
+            }),
+            tx.activationCode.count({
+              where: {
+                batch_id: input.batchId,
+                status: activation_code_status.PENDING_APPROVAL,
+              },
+            }),
+            tx.activationCodePrintJob.count({
+              where: {
+                batch_id: input.batchId,
+                status: {
+                  in: [
+                    activation_code_print_job_status.QUEUED,
+                    activation_code_print_job_status.PROCESSING,
+                  ],
+                },
+              },
+            }),
+          ]);
+          if (
+            protectedAvailableCount ||
+            pendingApprovalCount ||
+            runningPrintJobCount
+          ) {
+            return {
+              kind: 'BLOCKED' as const,
+              protectedAvailableCount,
+              pendingApprovalCount,
+              runningPrintJobCount,
+            };
+          }
+
+          const revokedAt = new Date();
+          const revoked = await tx.activationCode.updateMany({
+            where: this.buildRevocableWhere({ batch_id: input.batchId }),
+            data: {
+              status: activation_code_status.REVOKED,
+              revoked_at: revokedAt,
+              product_id: null,
+            },
+          });
+          if (revoked.count !== revocableCount) {
+            throw new ActivationCodeBatchSoftDeleteConflictError();
+          }
+
+          const deletedAt = revokedAt;
+          const updated = await tx.activationCodeBatch.updateMany({
+            where: { id: input.batchId, deleted_at: null },
+            data: { deleted_at: deletedAt, deleted_by_id: input.deletedById },
+          });
+          if (updated.count !== 1) {
+            throw new ActivationCodeBatchSoftDeleteConflictError();
+          }
+          return {
+            kind: 'DELETED' as const,
+            batchId: input.batchId,
+            deletedAt,
+            deletedById: input.deletedById,
+            revokedCount: revoked.count,
+          };
+        },
+        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+      );
+    } catch (error) {
+      if (
+        error instanceof ActivationCodeBatchSoftDeleteConflictError ||
+        (error instanceof Prisma.PrismaClientKnownRequestError &&
+          error.code === 'P2034')
+      ) {
+        return { kind: 'CONFLICT' as const };
+      }
+      throw error;
+    }
+  }
+
+  async restoreBatch(batchId: string) {
+    return this.prismaService.$transaction(async (tx) => {
+      const batch = await tx.activationCodeBatch.findUnique({
+        where: { id: batchId },
+        select: { id: true, deleted_at: true },
+      });
+      if (!batch) return null;
+      if (!batch.deleted_at) return { batchId, restored: false };
+      await tx.activationCodeBatch.update({
+        where: { id: batchId },
+        data: { deleted_at: null, deleted_by_id: null },
+      });
+      return { batchId, restored: true };
+    });
+  }
+
+  async revokeBatch(id: string, scope: ActivationCodeBatchRevokeScope) {
+    return this.prismaService.$transaction(async (tx) => {
+      const batch = await tx.activationCodeBatch.findFirst({
+        where: { id, deleted_at: null },
         select: { id: true },
       });
       if (!batch) return null;
@@ -176,8 +392,8 @@ export class ActivationCodeBatchesRepository {
 
   async getRevokePreview(id: string) {
     return this.prismaService.$transaction(async (tx) => {
-      const batch = await tx.activationCodeBatch.findUnique({
-        where: { id },
+      const batch = await tx.activationCodeBatch.findFirst({
+        where: { id, deleted_at: null },
         select: { id: true },
       });
       if (!batch) return null;
@@ -238,8 +454,8 @@ export class ActivationCodeBatchesRepository {
     try {
       return await this.prismaService.$transaction(
         async (tx) => {
-          const batch = await tx.activationCodeBatch.findUnique({
-            where: { id: input.batchId },
+          const batch = await tx.activationCodeBatch.findFirst({
+            where: { id: input.batchId, deleted_at: null },
             select: {
               id: true,
               batch_code: true,
@@ -406,8 +622,8 @@ export class ActivationCodeBatchesRepository {
 
   async extendCodeExpiry(input: { id: string; months: number; now: Date }) {
     return this.prismaService.$transaction(async (tx) => {
-      const code = await tx.activationCode.findUnique({
-        where: { id: input.id },
+      const code = await tx.activationCode.findFirst({
+        where: { id: input.id, batch: { is: { deleted_at: null } } },
         select: { id: true, status: true, expires_at: true },
       });
       if (!code) return { kind: 'NOT_FOUND' as const };
@@ -447,8 +663,8 @@ export class ActivationCodeBatchesRepository {
   }) {
     try {
       return await this.prismaService.$transaction(async (tx) => {
-        const batch = await tx.activationCodeBatch.findUnique({
-          where: { id: input.batchId },
+        const batch = await tx.activationCodeBatch.findFirst({
+          where: { id: input.batchId, deleted_at: null },
           select: {
             id: true,
             expires_at: true,
@@ -588,8 +804,8 @@ export class ActivationCodeBatchesRepository {
   }
 
   findWithCodes(id: string) {
-    return this.prismaService.activationCodeBatch.findUnique({
-      where: { id },
+    return this.prismaService.activationCodeBatch.findFirst({
+      where: { id, deleted_at: null },
       include: {
         codes: {
           where: {
@@ -617,7 +833,7 @@ export class ActivationCodeBatchesRepository {
       scope === 'batch'
         ? await this.prismaService.activationCodeBatch.findUnique({
             where: { id: batchId },
-            select: { id: true },
+            select: { id: true, deleted_at: true },
           })
         : await this.prismaService.product.findUnique({
             where: { id: batchId },
@@ -680,7 +896,7 @@ export class ActivationCodeBatchesRepository {
       this.prismaService.activationCode.count({ where }),
     ]);
 
-    return paginate(
+    const result = paginate(
       rows.map((row) => {
         const plaintext = this.crypto.decrypt(row.code_ciphertext);
         return {
@@ -725,6 +941,14 @@ export class ActivationCodeBatchesRepository {
       }),
       { page, limit, total },
     );
+    return {
+      ...result,
+      ...(scope === 'batch'
+        ? {
+            batchDeletedAt: 'deleted_at' in entity ? entity.deleted_at : null,
+          }
+        : {}),
+    };
   }
 
   async listAvailableByProduct(
@@ -747,6 +971,7 @@ export class ActivationCodeBatchesRepository {
       : null;
     if (productId && !product) return paginate([], { page, limit, total: 0 });
     const baseWhere: Prisma.ActivationCodeWhereInput = {
+      batch: { is: { deleted_at: null } },
       ...(filters.batchId ? { batch_id: filters.batchId } : {}),
       ...(product ? { product_id: product.id } : {}),
       ...(!product && filters.assignment === 'ASSIGNED'
@@ -874,8 +1099,8 @@ export class ActivationCodeBatchesRepository {
   async replaceExpiredCode(expiredId: string, replacementCode: string) {
     const replacementHash = this.crypto.hash(replacementCode);
     return this.prismaService.$transaction(async (tx) => {
-      const expired = await tx.activationCode.findUnique({
-        where: { id: expiredId },
+      const expired = await tx.activationCode.findFirst({
+        where: { id: expiredId, batch: { is: { deleted_at: null } } },
       });
       if (!expired) return { kind: 'NOT_FOUND' as const };
       if (
@@ -884,8 +1109,11 @@ export class ActivationCodeBatchesRepository {
       ) {
         return { kind: 'NOT_REPLACEABLE' as const };
       }
-      const replacement = await tx.activationCode.findUnique({
-        where: { code_hash: replacementHash },
+      const replacement = await tx.activationCode.findFirst({
+        where: {
+          code_hash: replacementHash,
+          batch: { is: { deleted_at: null } },
+        },
       });
       if (
         !replacement ||
@@ -987,7 +1215,7 @@ export class ActivationCodeBatchesRepository {
 
   findCodesForAssignment(ids: string[]) {
     return this.prismaService.activationCode.findMany({
-      where: { id: { in: ids } },
+      where: { id: { in: ids }, batch: { is: { deleted_at: null } } },
       select: {
         id: true,
         status: true,
@@ -1005,6 +1233,7 @@ export class ActivationCodeBatchesRepository {
       const result = await tx.activationCode.updateMany({
         where: {
           id: { in: ids },
+          batch: { is: { deleted_at: null } },
           product_id: null,
           status: activation_code_status.AVAILABLE,
           expires_at: { gt: now },
@@ -1029,8 +1258,8 @@ export class ActivationCodeBatchesRepository {
     to?: number;
   }) {
     return this.prismaService.$transaction(async (tx) => {
-      const batch = await tx.activationCodeBatch.findUnique({
-        where: { id: input.batchId },
+      const batch = await tx.activationCodeBatch.findFirst({
+        where: { id: input.batchId, deleted_at: null },
         select: { id: true },
       });
       if (!batch) return null;
@@ -1130,6 +1359,7 @@ export class ActivationCodeBatchesRepository {
       const assigned = await tx.activationCode.updateMany({
         where: {
           id: input.replacementActivationCodeId,
+          batch: { is: { deleted_at: null } },
           product_id: null,
           status: activation_code_status.AVAILABLE,
           expires_at: { gt: input.now },
@@ -1314,6 +1544,7 @@ export class ActivationCodeBatchesRepository {
   ): Prisma.ActivationCodeWhereInput {
     return {
       ...where,
+      batch: { is: { deleted_at: null } },
       status: activation_code_status.AVAILABLE,
       request: { is: null },
       request_items: { none: {} },
@@ -1327,6 +1558,7 @@ export class ActivationCodeBatchesRepository {
   ): Prisma.ActivationCodeWhereInput {
     return {
       ...where,
+      batch: { is: { deleted_at: null } },
       product_id: null,
       status: activation_code_status.AVAILABLE,
       expires_at: { gt: now },

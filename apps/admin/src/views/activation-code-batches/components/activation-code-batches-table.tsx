@@ -1,6 +1,7 @@
 "use client";
 
 import { ActivationCodeStatusBadge } from "@/src/components/activation-code-status-badge";
+import { ConfirmActionDialog } from "@/src/components/common/confirm-action-dialog";
 import type {
   ActivationCodeBatchRevokeScope,
   ExtendActivationCodeBatchExpiryResult,
@@ -39,7 +40,9 @@ import {
   Pencil,
   Printer,
   QrCode,
+  RotateCcw,
   ShieldOff,
+  Trash2,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
@@ -49,11 +52,13 @@ import { ActivationCodePrintDialog } from "./activation-code-print-dialog";
 import { ActivationCodeQrPrintDialog } from "./activation-code-qr-print-dialog";
 import { ActivationCodeBatchRevokeDialog } from "./activation-code-batch-revoke-dialog";
 import { ActivationCodeExpiryExtensionDialog } from "./activation-code-expiry-extension-dialog";
+import { ActivationCodeBatchDeleteDialog } from "./activation-code-batch-delete-dialog";
 
 type ActivationCodeBatchesTableProps = {
   canExtend: boolean;
   canPrint: boolean;
   canRevoke: boolean;
+  canDelete: boolean;
   items: ActivationCodeBatchListItem[];
   onJobRequested: (
     batch: ActivationCodeBatchListItem,
@@ -71,17 +76,22 @@ type ActivationCodeBatchesTableProps = {
     batch: ActivationCodeBatchListItem,
     result: ExtendActivationCodeBatchExpiryResult,
   ) => void | Promise<void>;
+  onDelete: (batch: ActivationCodeBatchListItem) => Promise<void>;
+  onRestore: (batch: ActivationCodeBatchListItem) => Promise<void>;
 };
 
 export function ActivationCodeBatchesTable({
   canExtend,
   canPrint,
   canRevoke,
+  canDelete,
   items,
   onJobRequested,
   onRevoke,
   onUpdate,
   onExtend,
+  onDelete,
+  onRestore,
 }: ActivationCodeBatchesTableProps) {
   return (
     <>
@@ -92,11 +102,14 @@ export function ActivationCodeBatchesTable({
             canExtend={canExtend}
             canPrint={canPrint}
             canRevoke={canRevoke}
+            canDelete={canDelete}
             key={batch.id}
             onJobRequested={onJobRequested}
             onRevoke={onRevoke}
             onUpdate={onUpdate}
             onExtend={onExtend}
+            onDelete={onDelete}
+            onRestore={onRestore}
           />
         ))}
       </div>
@@ -113,11 +126,14 @@ export function ActivationCodeBatchesTable({
                 canExtend={canExtend}
                 canPrint={canPrint}
                 canRevoke={canRevoke}
+                canDelete={canDelete}
                 key={batch.id}
                 onJobRequested={onJobRequested}
                 onRevoke={onRevoke}
                 onUpdate={onUpdate}
                 onExtend={onExtend}
+                onDelete={onDelete}
+                onRestore={onRestore}
               />
             ))}
           </TableBody>
@@ -148,19 +164,25 @@ function ActivationCodeBatchTableRow({
   canExtend,
   canPrint,
   canRevoke,
+  canDelete,
   onJobRequested,
   onRevoke,
   onUpdate,
   onExtend,
+  onDelete,
+  onRestore,
 }: {
   batch: ActivationCodeBatchListItem;
   canExtend: boolean;
   canPrint: boolean;
   canRevoke: boolean;
+  canDelete: boolean;
   onJobRequested: ActivationCodeBatchesTableProps["onJobRequested"];
   onRevoke: ActivationCodeBatchesTableProps["onRevoke"];
   onUpdate: ActivationCodeBatchesTableProps["onUpdate"];
   onExtend: ActivationCodeBatchesTableProps["onExtend"];
+  onDelete: ActivationCodeBatchesTableProps["onDelete"];
+  onRestore: ActivationCodeBatchesTableProps["onRestore"];
 }) {
   const locale = useLocale();
   const t = useTranslations("ActivationCodeBatches");
@@ -169,7 +191,14 @@ function ActivationCodeBatchTableRow({
     <TableRow>
       <TableCell className="font-medium text-slate-950 dark:text-slate-50">
         <div>
-          <p>{batch.batchName}</p>
+          <div className="flex items-center gap-2">
+            <p>{batch.batchName}</p>
+            {batch.deletedAt ? (
+              <span className="rounded-sm bg-red-50 px-1.5 py-0.5 text-xs font-medium text-red-700 dark:bg-red-950/40 dark:text-red-300">
+                {t("deletedBadge")}
+              </span>
+            ) : null}
+          </div>
           <div className="mt-0.5 flex items-center gap-2 text-xs font-normal text-slate-500 dark:text-slate-400">
             <span>{batch.batchCode}</span>
             <span
@@ -196,10 +225,13 @@ function ActivationCodeBatchTableRow({
           canExtend={canExtend}
           canPrint={canPrint}
           canRevoke={canRevoke}
+          canDelete={canDelete}
           onJobRequested={onJobRequested}
           onRevoke={onRevoke}
           onUpdate={onUpdate}
           onExtend={onExtend}
+          onDelete={onDelete}
+          onRestore={onRestore}
         />
       </TableCell>
     </TableRow>
@@ -211,19 +243,25 @@ function ActivationCodeBatchMobileCard({
   canExtend,
   canPrint,
   canRevoke,
+  canDelete,
   onJobRequested,
   onRevoke,
   onUpdate,
   onExtend,
+  onDelete,
+  onRestore,
 }: {
   batch: ActivationCodeBatchListItem;
   canExtend: boolean;
   canPrint: boolean;
   canRevoke: boolean;
+  canDelete: boolean;
   onJobRequested: ActivationCodeBatchesTableProps["onJobRequested"];
   onRevoke: ActivationCodeBatchesTableProps["onRevoke"];
   onUpdate: ActivationCodeBatchesTableProps["onUpdate"];
   onExtend: ActivationCodeBatchesTableProps["onExtend"];
+  onDelete: ActivationCodeBatchesTableProps["onDelete"];
+  onRestore: ActivationCodeBatchesTableProps["onRestore"];
 }) {
   const locale = useLocale();
   const t = useTranslations("ActivationCodeBatches");
@@ -233,7 +271,14 @@ function ActivationCodeBatchMobileCard({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="truncate font-medium text-slate-950 dark:text-slate-50">
-            <p className="truncate font-medium">{batch.batchName}</p>
+            <div className="flex items-center gap-2">
+              <p className="truncate font-medium">{batch.batchName}</p>
+              {batch.deletedAt ? (
+                <span className="shrink-0 rounded-sm bg-red-50 px-1.5 py-0.5 text-xs font-medium text-red-700 dark:bg-red-950/40 dark:text-red-300">
+                  {t("deletedBadge")}
+                </span>
+              ) : null}
+            </div>
             <div className="mt-0.5 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
               <span className="truncate">{batch.batchCode}</span>
               <span
@@ -251,10 +296,13 @@ function ActivationCodeBatchMobileCard({
           canExtend={canExtend}
           canPrint={canPrint}
           canRevoke={canRevoke}
+          canDelete={canDelete}
           onJobRequested={onJobRequested}
           onRevoke={onRevoke}
           onUpdate={onUpdate}
           onExtend={onExtend}
+          onDelete={onDelete}
+          onRestore={onRestore}
         />
       </div>
       <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
@@ -348,19 +396,25 @@ function ActivationCodeBatchActionsMenu({
   canExtend,
   canPrint,
   canRevoke,
+  canDelete,
   onJobRequested,
   onRevoke,
   onUpdate,
   onExtend,
+  onDelete,
+  onRestore,
 }: {
   batch: ActivationCodeBatchListItem;
   canExtend: boolean;
   canPrint: boolean;
   canRevoke: boolean;
+  canDelete: boolean;
   onJobRequested: ActivationCodeBatchesTableProps["onJobRequested"];
   onRevoke: ActivationCodeBatchesTableProps["onRevoke"];
   onUpdate: ActivationCodeBatchesTableProps["onUpdate"];
   onExtend: ActivationCodeBatchesTableProps["onExtend"];
+  onDelete: ActivationCodeBatchesTableProps["onDelete"];
+  onRestore: ActivationCodeBatchesTableProps["onRestore"];
 }) {
   const t = useTranslations("ActivationCodeBatches");
   const locale = useLocale();
@@ -369,12 +423,17 @@ function ActivationCodeBatchActionsMenu({
   const [revokeOpen, setRevokeOpen] = useState(false);
   const [renameOpen, setRenameOpen] = useState(false);
   const [extendOpen, setExtendOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [restoreOpen, setRestoreOpen] = useState(false);
+  const [actionPending, setActionPending] = useState(false);
   const [renameValue, setRenameValue] = useState(batch.batchName);
   const [renamePrefix, setRenamePrefix] = useState(batch.prefix);
   const canRevokeAvailable =
-    canRevoke && (batch.statusCounts.AVAILABLE ?? 0) > 0;
+    !batch.deletedAt && canRevoke && (batch.statusCounts.AVAILABLE ?? 0) > 0;
   const canExtendBatch =
-    canExtend && new Date(batch.expiresAt).getTime() > Date.now();
+    !batch.deletedAt &&
+    canExtend &&
+    new Date(batch.expiresAt).getTime() > Date.now();
 
   return (
     <>
@@ -390,23 +449,25 @@ function ActivationCodeBatchActionsMenu({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem
-            onSelect={() => {
-              setRenameValue(batch.batchName);
-              setRenamePrefix(batch.prefix);
-              setRenameOpen(true);
-            }}
-          >
-            <Pencil className="mr-2 size-4" />
-            {t("renameAction")}
-          </DropdownMenuItem>
+          {!batch.deletedAt ? (
+            <DropdownMenuItem
+              onSelect={() => {
+                setRenameValue(batch.batchName);
+                setRenamePrefix(batch.prefix);
+                setRenameOpen(true);
+              }}
+            >
+              <Pencil className="mr-2 size-4" />
+              {t("renameAction")}
+            </DropdownMenuItem>
+          ) : null}
           <DropdownMenuItem asChild>
             <Link href={`/activation-code-batches/${batch.id}`}>
               <Eye className="mr-2 size-4" />
               {t("viewDetails")}
             </Link>
           </DropdownMenuItem>
-          {canPrint ? (
+          {!batch.deletedAt && canPrint ? (
             <>
               <DropdownMenuItem onSelect={() => setPrintOpen(true)}>
                 <Printer className="mr-2 size-4" />
@@ -433,9 +494,24 @@ function ActivationCodeBatchActionsMenu({
               {t("revokeAction")}
             </DropdownMenuItem>
           ) : null}
+          {canDelete && !batch.deletedAt ? (
+            <DropdownMenuItem
+              className="text-red-600 focus:text-red-700 dark:text-red-400"
+              onSelect={() => setDeleteOpen(true)}
+            >
+              <Trash2 className="mr-2 size-4" />
+              {t("deleteAction")}
+            </DropdownMenuItem>
+          ) : null}
+          {canDelete && batch.deletedAt ? (
+            <DropdownMenuItem onSelect={() => setRestoreOpen(true)}>
+              <RotateCcw className="mr-2 size-4" />
+              {t("restoreAction")}
+            </DropdownMenuItem>
+          ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
-      {canPrint ? (
+      {!batch.deletedAt && canPrint ? (
         <>
           <ActivationCodePrintDialog
             batch={batch}
@@ -451,25 +527,60 @@ function ActivationCodeBatchActionsMenu({
           />
         </>
       ) : null}
-      <ActivationCodeBatchRevokeDialog
-        batch={batch}
-        onOpenChange={setRevokeOpen}
-        onRevoke={onRevoke}
-        open={revokeOpen}
-      />
-      <ActivationCodeExpiryExtensionDialog
-        onExtended={(result) =>
-          onExtend(batch, result as ExtendActivationCodeBatchExpiryResult)
-        }
-        onOpenChange={setExtendOpen}
-        open={extendOpen}
-        target={{
-          expiresAt: batch.expiresAt,
-          id: batch.id,
-          kind: "batch",
-          label: batch.batchCode,
-        }}
-      />
+      {!batch.deletedAt ? (
+        <>
+          <ActivationCodeBatchRevokeDialog
+            batch={batch}
+            onOpenChange={setRevokeOpen}
+            onRevoke={onRevoke}
+            open={revokeOpen}
+          />
+          <ActivationCodeExpiryExtensionDialog
+            onExtended={(result) =>
+              onExtend(batch, result as ExtendActivationCodeBatchExpiryResult)
+            }
+            onOpenChange={setExtendOpen}
+            open={extendOpen}
+            target={{
+              expiresAt: batch.expiresAt,
+              id: batch.id,
+              kind: "batch",
+              label: batch.batchCode,
+            }}
+          />
+        </>
+      ) : null}
+      {canDelete && !batch.deletedAt ? (
+        <ActivationCodeBatchDeleteDialog
+          batch={batch}
+          isDeleting={actionPending}
+          onConfirm={() => {
+            setActionPending(true);
+            void onDelete(batch)
+              .then(() => setDeleteOpen(false))
+              .finally(() => setActionPending(false));
+          }}
+          onOpenChange={setDeleteOpen}
+          open={deleteOpen}
+        />
+      ) : null}
+      {canDelete && batch.deletedAt ? (
+        <ConfirmActionDialog
+          cancelLabel={t("cancel")}
+          confirmLabel={t("restoreConfirm")}
+          description={t("restoreDescription", { name: batch.batchName })}
+          isLoading={actionPending}
+          onConfirm={() => {
+            setActionPending(true);
+            void onRestore(batch)
+              .then(() => setRestoreOpen(false))
+              .finally(() => setActionPending(false));
+          }}
+          onOpenChange={setRestoreOpen}
+          open={restoreOpen}
+          title={t("restoreTitle")}
+        />
+      ) : null}
       <Dialog open={renameOpen} onOpenChange={setRenameOpen}>
         <DialogContent className="space-y-5 sm:max-w-xl">
           <div className="space-y-1.5">

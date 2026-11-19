@@ -7,7 +7,7 @@ describe('ActivationCodeBatchesRepository.extendBatchExpiry', () => {
   it('extends eligible codes and reports each skipped code once', async () => {
     const batchExpiry = new Date('2027-01-31T10:30:00.000Z');
     const codeExpiry = new Date('2027-03-31T12:00:00.000Z');
-    const findUnique = jest.fn().mockResolvedValue({
+    const findFirst = jest.fn().mockResolvedValue({
       id: 'batch-id',
       expires_at: batchExpiry,
       codes: [
@@ -46,7 +46,7 @@ describe('ActivationCodeBatchesRepository.extendBatchExpiry', () => {
           operation({
             activationCode: { updateMany: codeUpdateMany },
             activationCodeBatch: {
-              findUnique,
+              findFirst,
               updateMany: batchUpdateMany,
             },
           }),
@@ -71,6 +71,11 @@ describe('ActivationCodeBatchesRepository.extendBatchExpiry', () => {
       },
       data: { expires_at: new Date('2027-04-30T12:00:00.000Z') },
     });
+    expect(findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'batch-id', deleted_at: null },
+      }),
+    );
     expect(batchUpdateMany).toHaveBeenCalledWith({
       where: {
         id: 'batch-id',
@@ -89,7 +94,7 @@ describe('ActivationCodeBatchesRepository.extendBatchExpiry', () => {
           operation({
             activationCode: { updateMany },
             activationCodeBatch: {
-              findUnique: jest.fn().mockResolvedValue({
+              findFirst: jest.fn().mockResolvedValue({
                 id: 'batch-id',
                 expires_at: expiresAt,
                 codes: [

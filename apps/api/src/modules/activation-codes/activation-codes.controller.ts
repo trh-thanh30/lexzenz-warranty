@@ -38,7 +38,19 @@ import { UnassignActivationCodesFromProductUseCase } from '@/modules/activation-
 import { ReplaceProductActivationCodeAssignmentUseCase } from '@/modules/activation-codes/use-cases/replace-product-activation-code-assignment.use-case';
 import { GetActivationCodeBatchRevokePreviewUseCase } from '@/modules/activation-codes/use-cases/get-activation-code-batch-revoke-preview.use-case';
 import { GetActivationCodeBatchCreationPolicyUseCase } from '@/modules/activation-codes/use-cases/get-activation-code-batch-creation-policy.use-case';
-import { Body, Controller, Get, Param, Post, Query, Res } from '@nestjs/common';
+import { GetActivationCodeBatchDeletePreviewUseCase } from '@/modules/activation-codes/use-cases/get-activation-code-batch-delete-preview.use-case';
+import { RestoreActivationCodeBatchUseCase } from '@/modules/activation-codes/use-cases/restore-activation-code-batch.use-case';
+import { SoftDeleteActivationCodeBatchUseCase } from '@/modules/activation-codes/use-cases/soft-delete-activation-code-batch.use-case';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Post,
+  Query,
+  Res,
+} from '@nestjs/common';
 import { Patch } from '@nestjs/common';
 import { UpdateActivationCodeBatchDto } from '@/modules/activation-codes/dto/update-activation-code-batch.dto';
 import { ExtendActivationCodeExpiryDto } from '@/modules/activation-codes/dto/extend-activation-code-expiry.dto';
@@ -70,6 +82,9 @@ export class ActivationCodesController {
     private readonly extendActivationCodeExpiryUseCase: ExtendActivationCodeExpiryUseCase,
     private readonly extendActivationCodeBatchExpiryUseCase: ExtendActivationCodeBatchExpiryUseCase,
     private readonly getBatchCreationPolicyUseCase: GetActivationCodeBatchCreationPolicyUseCase,
+    private readonly getBatchDeletePreviewUseCase: GetActivationCodeBatchDeletePreviewUseCase,
+    private readonly softDeleteBatchUseCase: SoftDeleteActivationCodeBatchUseCase,
+    private readonly restoreBatchUseCase: RestoreActivationCodeBatchUseCase,
   ) {}
 
   @Get()
@@ -109,6 +124,12 @@ export class ActivationCodesController {
   @Permissions([permission_key.ACTIVATION_CODE_BATCH_REVOKE])
   getBatchRevokePreview(@Param('id') id: string) {
     return this.getBatchRevokePreviewUseCase.execute(id);
+  }
+
+  @Get(':id/delete-preview')
+  @Permissions([permission_key.ACTIVATION_CODE_BATCH_DELETE])
+  getBatchDeletePreview(@Param('id') id: string) {
+    return this.getBatchDeletePreviewUseCase.execute(id);
   }
 
   @Get('reports/summary')
@@ -172,6 +193,24 @@ export class ActivationCodesController {
       changedById: user.id,
       prefix: dto.prefix,
     });
+  }
+
+  @Delete(':id')
+  @Permissions([permission_key.ACTIVATION_CODE_BATCH_DELETE])
+  softDelete(@Param('id') id: string, @User() user: RequestUser) {
+    if (!user?.id) {
+      throw new BadRequestError(
+        'Authenticated user is required',
+        'ACTIVATION_CODE_BATCH_DELETER_REQUIRED',
+      );
+    }
+    return this.softDeleteBatchUseCase.execute(id, user.id);
+  }
+
+  @Patch(':id/restore')
+  @Permissions([permission_key.ACTIVATION_CODE_BATCH_DELETE])
+  restore(@Param('id') id: string) {
+    return this.restoreBatchUseCase.execute(id);
   }
 
   @Post('codes/:id/revoke')

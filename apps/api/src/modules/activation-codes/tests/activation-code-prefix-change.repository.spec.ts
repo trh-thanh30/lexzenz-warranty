@@ -12,7 +12,7 @@ describe('ActivationCodeBatchesRepository prefix changes', () => {
   it('stores old codes as aliases and only replaces their prefix', async () => {
     const tx = {
       activationCodeBatch: {
-        findUnique: jest.fn().mockResolvedValue({
+        findFirst: jest.fn().mockResolvedValue({
           id: 'batch-id',
           batch_code: 'ACB-001',
           batch_name: 'Lô cũ',
@@ -66,6 +66,11 @@ describe('ActivationCodeBatchesRepository prefix changes', () => {
     ).resolves.toMatchObject({ kind: 'UPDATED' });
 
     expect(crypto.hash).toHaveBeenCalledWith('FJK-ABC123');
+    expect(tx.activationCodeBatch.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'batch-id', deleted_at: null },
+      }),
+    );
     expect(crypto.encrypt).toHaveBeenCalledWith('FJK-ABC123');
     expect(tx.activationCodeAlias.createMany).toHaveBeenCalledWith({
       data: [

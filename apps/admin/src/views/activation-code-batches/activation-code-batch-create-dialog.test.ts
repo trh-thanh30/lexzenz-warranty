@@ -17,7 +17,14 @@ test("activation batch creation opens in a dialog", async () => {
     source,
     /<DialogDescription[\s\S]*\{t\("genericPoolDescription"\)\}/,
   );
-  assert.match(source, /<Input[\s\S]*autoFocus[\s\S]*type="number"/);
+  assert.match(
+    source,
+    /\{t\("batchNameLabel"\)\}[\s\S]*?<Input[\s\S]*?autoFocus[\s\S]*?value=\{directory\.batchName\}/,
+  );
+  assert.doesNotMatch(
+    source,
+    /\{t\("quantityLabel"\)\}[\s\S]*?<Input\s+autoFocus[\s\S]*?type="number"/,
+  );
   assert.match(source, /\{t\("prefixLabel"\)\}/);
   assert.match(source, /value=\{directory\.prefix\}/);
   assert.match(source, /t\("prefixDescription"[\s\S]*directory\.prefix/);

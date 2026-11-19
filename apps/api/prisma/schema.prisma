@@ -41,6 +41,7 @@ model User {
   activation_code_batches               ActivationCodeBatch[]               @relation("ActivationCodeBatchCreatedBy")
   activation_code_print_jobs            ActivationCodePrintJob[]            @relation("ActivationCodePrintJobRequestedBy")
   activation_code_prefix_changes        ActivationCodePrefixChange[]        @relation("ActivationCodePrefixChangedBy")
+  deleted_activation_code_batches       ActivationCodeBatch[]               @relation("ActivationCodeBatchDeletedBy")
   updated_system_configs                SystemConfig[]                      @relation("SystemConfigUpdatedBy")
   dealer_memberships                    DealerMembership[]                  @relation("DealerMembershipUser")
   created_dealer_memberships            DealerMembership[]                  @relation("DealerMembershipCreatedBy")
@@ -614,16 +615,21 @@ model ActivationCodeBatch {
   created_by_id            String           @db.Uuid
   created_at               DateTime         @default(now())
   updated_at               DateTime         @updatedAt
+  deleted_at               DateTime?
+  deleted_by_id            String?          @db.Uuid
 
   source_product Product?                     @relation("ActivationCodeBatchSourceProduct", fields: [source_product_id], references: [id], onDelete: SetNull)
   created_by     User                         @relation("ActivationCodeBatchCreatedBy", fields: [created_by_id], references: [id], onDelete: Restrict)
   codes          ActivationCode[]
   print_jobs     ActivationCodePrintJob[]
   prefix_changes ActivationCodePrefixChange[]
+  deleted_by     User?                        @relation("ActivationCodeBatchDeletedBy", fields: [deleted_by_id], references: [id], onDelete: Restrict)
 
   @@index([source_product_id])
   @@index([expires_at])
   @@index([created_at])
+  @@index([deleted_at])
+  @@index([deleted_by_id])
   @@map("activation_code_batch")
 }
 
@@ -1120,6 +1126,7 @@ enum permission_key {
   ACTIVATION_CODE_BATCH_PRINT // In tem mã kích hoạt.
   ACTIVATION_CODE_BATCH_REVOKE // Thu hồi batch hoặc mã kích hoạt.
   ACTIVATION_CODE_BATCH_EXTEND // Gia hạn batch hoặc mã kích hoạt.
+  ACTIVATION_CODE_BATCH_DELETE // Xóa mềm hoặc khôi phục batch mã kích hoạt.
   ACTIVATION_CODE_ASSIGN_PRODUCT // Gán mã kích hoạt vào sản phẩm trước khi kích hoạt.
 
   WARRANTY_VIEW // Xem hồ sơ bảo hành.
