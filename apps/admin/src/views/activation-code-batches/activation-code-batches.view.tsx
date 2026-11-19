@@ -165,6 +165,7 @@ export function ActivationCodeBatchesView() {
               <label className="block space-y-2 text-sm font-medium text-slate-900 dark:text-slate-100">
                 {t("batchNameLabel")}
                 <Input
+                  autoFocus
                   maxLength={120}
                   onChange={(event) =>
                     directory.setBatchName(event.target.value)
@@ -201,7 +202,6 @@ export function ActivationCodeBatchesView() {
               <label className="block space-y-2 text-sm font-medium text-slate-900 dark:text-slate-100">
                 {t("quantityLabel")}
                 <Input
-                  autoFocus
                   inputMode="numeric"
                   max={
                     creationPolicy?.maxBatchQuantity ??

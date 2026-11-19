@@ -37,10 +37,7 @@ import { SortableTableHead } from "@/src/components/common/sortable-table-head";
 import { usePermissions } from "@/src/hooks/use-permissions";
 import { Link } from "@/src/i18n/navigation";
 import { stripHtml } from "@/src/utils/rich-text";
-import {
-  getCategoryDisplayCode,
-  groupVisibleCategoryBranches,
-} from "../categories.utils";
+import { groupVisibleCategoryBranches } from "../categories.utils";
 import { CategoryStatusBadge } from "./category-status-badge";
 import { CategoryTypeBadge } from "./category-type-badge";
 
@@ -102,7 +99,7 @@ export function CategoriesTable({
       </div>
 
       <TableScroll className="hidden rounded-md border border-slate-200 dark:border-slate-800 lg:block">
-        <Table className="min-w-[920px] whitespace-nowrap">
+        <Table className="min-w-[820px] whitespace-nowrap">
           <TableHeader>
             <TableRow>
               <SortableTableHead
@@ -113,7 +110,6 @@ export function CategoriesTable({
               >
                 {t("name")}
               </SortableTableHead>
-              <TableHead>{t("code")}</TableHead>
               <TableHead>{t("type")}</TableHead>
               <TableHead>{t("activationCodeStatus")}</TableHead>
               <SortableTableHead
@@ -196,9 +192,6 @@ function CategoryTableRow({
           parentName={parentName}
         />
       </TableCell>
-      <TableCell className="font-mono text-xs">
-        {getCategoryDisplayCode(category)}
-      </TableCell>
       <TableCell>
         <CategoryTypeBadge type={category.type} />
       </TableCell>
@@ -265,16 +258,14 @@ function CategoryTreeName({
             )}
           />
         </Button>
-      ) : (
+      ) : depth > 0 ? (
         <span className="flex size-8 shrink-0 items-center justify-center">
-          {depth > 0 ? (
-            <CornerDownRight
-              aria-hidden="true"
-              className="size-4 text-slate-300 dark:text-slate-700"
-            />
-          ) : null}
+          <CornerDownRight
+            aria-hidden="true"
+            className="size-4 text-slate-300 dark:text-slate-700"
+          />
         </span>
-      )}
+      ) : null}
 
       <div className="min-w-0 max-w-[20rem] pt-1">
         <p
@@ -377,10 +368,6 @@ function CategoryMobileCard({
       </div>
 
       <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
-        <CategoryMobileField
-          label={t("code")}
-          value={getCategoryDisplayCode(category)}
-        />
         <CategoryMobileField
           label={t("order")}
           value={String(category.order)}
