@@ -21,7 +21,7 @@ export function createUsersService(http: UsersHttpClient) {
         await http.get<PaginatedResponse<UserAccountSummary>>("/users", {
           params: {
             ...query,
-            role: "MODERATOR",
+            roles: "MODERATOR,ADMIN",
           },
         }),
       );
@@ -66,7 +66,7 @@ export function createUsersService(http: UsersHttpClient) {
         await http.get<UserAccountSummary | null>(`/users/${userId}`),
       );
 
-      return user?.role === "MODERATOR" ? user : null;
+      return user && ["MODERATOR", "ADMIN"].includes(user.role) ? user : null;
     },
 
     async updateModerator(

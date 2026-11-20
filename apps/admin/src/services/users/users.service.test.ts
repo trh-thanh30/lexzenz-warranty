@@ -3,7 +3,7 @@ import test from "node:test";
 import { createUsersService } from "./create-users.service.ts";
 import type { UsersHttpClient } from "./users.types.ts";
 
-test("staff directory always requests moderator accounts", async () => {
+test("staff directory requests moderator and admin accounts", async () => {
   const calls: unknown[] = [];
   const response = {
     items: [],
@@ -37,7 +37,7 @@ test("staff directory always requests moderator accounts", async () => {
         params: {
           page: 2,
           search: "lan",
-          role: "MODERATOR",
+          roles: "MODERATOR,ADMIN",
         },
       },
     },
@@ -91,6 +91,48 @@ test("creating staff relies on the generated temporary password response", async
     },
   ]);
   assert.deepEqual(result, response);
+});
+
+test("staff detail keeps admin accounts manageable and sends role updates", async () => {
+  const calls: unknown[] = [];
+  const adminUser = {
+    id: "admin-id",
+    email: "admin@example.com",
+    username: "admin",
+    fullName: "Admin User",
+    phone: null,
+    avatarUrl: null,
+    role: "ADMIN" as const,
+    status: "ACTIVE" as const,
+    isVerified: true,
+    createdAt: "2026-07-05T00:00:00.000Z",
+    updatedAt: "2026-07-05T00:00:00.000Z",
+  };
+  const http = {
+    async get(url: string) {
+      calls.push({ method: "GET", url });
+      return { data: { success: true, data: adminUser } };
+    },
+    async put(url: string, body?: unknown) {
+      calls.push({ body, method: "PUT", url });
+      return { data: { success: true, data: adminUser } };
+    },
+  };
+  const service = createUsersService(http as unknown as UsersHttpClient);
+
+  assert.deepEqual(await service.getModerator(adminUser.id), adminUser);
+  assert.deepEqual(
+    await service.updateModerator(adminUser.id, { role: "ADMIN" }),
+    adminUser,
+  );
+  assert.deepEqual(calls, [
+    { method: "GET", url: `/users/${adminUser.id}` },
+    {
+      body: { role: "ADMIN" },
+      method: "PUT",
+      url: `/users/${adminUser.id}`,
+    },
+  ]);
 });
 
 test("staff Excel endpoints preserve filters and multipart upload", async () => {

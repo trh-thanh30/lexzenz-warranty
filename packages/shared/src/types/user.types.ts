@@ -83,6 +83,7 @@ export type UpdateModeratorBody = {
   full_name?: string;
   password?: string;
   phone?: string | null;
+  role?: "ADMIN" | "MODERATOR";
   status?: ApiUserStatus;
   username?: string;
 };

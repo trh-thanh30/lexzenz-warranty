@@ -30,6 +30,7 @@ export const updateModeratorSchema = z.object({
   email: z.string().trim().email().max(160),
   phone: optionalPhoneSchema,
   password: z.string().min(8).optional().or(z.literal("")),
+  role: z.enum(["ADMIN", "MODERATOR"]),
   status: z.enum(["ACTIVE", "INACTIVE"]),
 });
 

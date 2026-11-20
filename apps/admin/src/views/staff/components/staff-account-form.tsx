@@ -5,6 +5,7 @@ import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { UserAccountSummary } from "@repo/shared";
 import { Button, Input, Label, Switch } from "@repo/ui";
+import { useAuth } from "@/src/app/providers/auth-provider";
 import { FormField as Field } from "@/src/components/common/form-field";
 import { useStaffAccountForm } from "../hooks/use-staff-account-form";
 
@@ -24,6 +25,7 @@ export function StaffAccountForm({
   user,
 }: StaffAccountFormProps) {
   const t = useTranslations("Staff");
+  const { user: currentUser } = useAuth();
   const { control, creating, errors, isSubmitting, onSubmit, register } =
     useStaffAccountForm({ onSaved, user });
 
@@ -96,6 +98,34 @@ export function StaffAccountForm({
             {...register("password")}
           />
         </Field>
+      ) : null}
+
+      {!creating ? (
+        currentUser?.role === "admin" ? (
+          <Controller
+            control={control}
+            name="role"
+            render={({ field }) => (
+              <div className="flex items-center justify-between gap-4 rounded-md border border-slate-200 p-4 dark:border-slate-800">
+                <div>
+                  <Label htmlFor="staff-admin-role">
+                    {t("adminAccountLabel")}
+                  </Label>
+                  <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                    {t("adminAccountDescription")}
+                  </p>
+                </div>
+                <Switch
+                  checked={field.value === "ADMIN"}
+                  id="staff-admin-role"
+                  onCheckedChange={(checked) =>
+                    field.onChange(checked ? "ADMIN" : "MODERATOR")
+                  }
+                />
+              </div>
+            )}
+          />
+        ) : null
       ) : null}
 
       {!creating ? (

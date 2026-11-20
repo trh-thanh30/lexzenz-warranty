@@ -45,6 +45,7 @@ export function useStaffAccountForm({
       fullName: "",
       password: "",
       phone: "",
+      role: "MODERATOR",
       status: "ACTIVE",
       username: "",
     },
@@ -56,6 +57,7 @@ export function useStaffAccountForm({
       fullName: user?.fullName ?? "",
       password: "",
       phone: user?.phone ?? "",
+      role: user?.role === "ADMIN" ? "ADMIN" : "MODERATOR",
       status: user?.status ?? "ACTIVE",
       username: user?.username ?? "",
     });
@@ -122,6 +124,7 @@ function toUpdateModeratorBody(
     full_name: values.fullName.trim(),
     password: values.password || undefined,
     phone: values.phone?.trim() || null,
+    role: values.role,
     status: values.status,
     username: values.username.trim(),
   };

@@ -94,6 +94,14 @@ export function StaffTable({
               <SortableTableHead
                 activeSortBy={sortBy}
                 onSortChange={onSortChange}
+                sortBy="role"
+                sortOrder={sortOrder}
+              >
+                {t("role")}
+              </SortableTableHead>
+              <SortableTableHead
+                activeSortBy={sortBy}
+                onSortChange={onSortChange}
                 sortBy="status"
                 sortOrder={sortOrder}
               >
@@ -143,6 +151,9 @@ function StaffTableRow({
       </TableCell>
       <TableCell>{user.username}</TableCell>
       <TableCell>
+        <StaffRoleBadge role={user.role} />
+      </TableCell>
+      <TableCell>
         <StaffStatusBadge status={user.status} />
       </TableCell>
       <TableCell>{user.isVerified ? t("yes") : t("no")}</TableCell>
@@ -176,6 +187,19 @@ function StaffMemberCell({ user }: { user: UserAccountSummary }) {
         </p>
       </div>
     </div>
+  );
+}
+
+function StaffRoleBadge({ role }: { role: UserAccountSummary["role"] }) {
+  const t = useTranslations("Staff");
+
+  return (
+    <Badge
+      className="shrink-0"
+      variant={role === "ADMIN" ? "success" : "secondary"}
+    >
+      {role === "ADMIN" ? t("adminRole") : t("moderatorRole")}
+    </Badge>
   );
 }
 
@@ -213,6 +237,14 @@ function StaffMobileCard({
           </dt>
           <dd className="mt-1">
             <StaffStatusBadge status={user.status} />
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs font-medium uppercase text-slate-500 dark:text-slate-400">
+            {t("role")}
+          </dt>
+          <dd className="mt-1">
+            <StaffRoleBadge role={user.role} />
           </dd>
         </div>
         <div>
