@@ -48,6 +48,7 @@ import {
 } from "../warranty-activation-form.schema";
 import {
   getActivationCodeFromQrFragment,
+  getCurrentWarrantyActivationDateTimeValue,
   toWarrantyActivationRequestBody,
 } from "../warranty-activation.utils";
 
@@ -112,6 +113,16 @@ export function WarrantyActivationRequestForm({
   const wardsQuery = useVietnamWards(provinceCodeNumber);
 
   useEffect(() => {
+    if (form.getValues("installedAt")) return;
+
+    form.setValue("installedAt", getCurrentWarrantyActivationDateTimeValue(), {
+      shouldDirty: false,
+      shouldTouch: false,
+      shouldValidate: false,
+    });
+  }, [form]);
+
+  useEffect(() => {
     const prefillActivationCode = () => {
       const activationCode = getActivationCodeFromQrFragment(
         window.location.hash,
@@ -123,6 +134,15 @@ export function WarrantyActivationRequestForm({
         shouldTouch: false,
         shouldValidate: true,
       });
+      form.setValue(
+        "installedAt",
+        getCurrentWarrantyActivationDateTimeValue(),
+        {
+          shouldDirty: false,
+          shouldTouch: false,
+          shouldValidate: false,
+        },
+      );
       setWasActivationCodePrefilled(true);
 
       const currentUrl = new URL(window.location.href);
@@ -190,16 +210,32 @@ export function WarrantyActivationRequestForm({
     }
 
     try {
+      const installedAt = wasActivationCodePrefilled
+        ? values.installedAt
+        : getCurrentWarrantyActivationDateTimeValue();
+      if (!wasActivationCodePrefilled) {
+        form.setValue("installedAt", installedAt, {
+          shouldDirty: false,
+          shouldTouch: false,
+          shouldValidate: false,
+        });
+      }
+      const submittedValues = { ...values, installedAt };
+
       await onSubmit(
         toWarrantyActivationRequestBody({
           provinces: provincesQuery.data,
-          values,
+          values: submittedValues,
           wards: wardsQuery.data,
         }),
         turnstileToken ?? undefined,
       );
       toast.success(t("success.title"));
-      form.reset();
+      form.reset({
+        ...defaultValues,
+        installedAt: getCurrentWarrantyActivationDateTimeValue(),
+      });
+      setWasActivationCodePrefilled(false);
       setTurnstileToken(null);
     } catch (error) {
       setTurnstileResetKey((value) => value + 1);
@@ -240,6 +276,36 @@ export function WarrantyActivationRequestForm({
                   />
                 </FormControl>
                 <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="installedAt"
+            render={({ field }) => (
+              <FormItem className="min-w-0">
+                <FormLabel className="text-sm font-semibold uppercase text-deep-black">
+                  {t("fields.installedAt.label")}
+                </FormLabel>
+                <div className="[&_input]:h-12 [&_button]:size-12">
+                  <DateTimePicker
+                    ariaLabel={t("fields.installedAt.label")}
+                    calendarAriaLabel={t(
+                      "fields.installedAt.calendarAriaLabel",
+                    )}
+                    clearLabel={t("fields.installedAt.clearLabel")}
+                    disabled
+                    hourLabel={t("fields.installedAt.hourLabel")}
+                    id="warranty-activation-installed-at"
+                    minuteLabel={t("fields.installedAt.minuteLabel")}
+                    onValueChange={field.onChange}
+                    placeholder={t("fields.installedAt.placeholder")}
+                    inputClassName="text-sm font-semibold text-deep-black disabled:opacity-100 md:text-base dark:text-white"
+                    resetLabel={t("fields.installedAt.resetLabel")}
+                    value={field.value}
+                  />
+                </div>
               </FormItem>
             )}
           />
@@ -344,37 +410,6 @@ export function WarrantyActivationRequestForm({
                       : "fields.activationCode.description",
                   )}
                 </FormDescription>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <FormField
-            control={form.control}
-            name="installedAt"
-            render={({ field, fieldState }) => (
-              <FormItem className="min-w-0">
-                <FormLabel className="text-sm font-semibold uppercase text-deep-black">
-                  {t("fields.installedAt.label")}
-                </FormLabel>
-                <div className="[&_input]:h-12 [&_button]:size-12">
-                  <DateTimePicker
-                    ariaLabel={t("fields.installedAt.label")}
-                    calendarAriaLabel={t(
-                      "fields.installedAt.calendarAriaLabel",
-                    )}
-                    clearLabel={t("fields.installedAt.clearLabel")}
-                    hourLabel={t("fields.installedAt.hourLabel")}
-                    id="warranty-activation-installed-at"
-                    invalid={fieldState.invalid}
-                    minuteLabel={t("fields.installedAt.minuteLabel")}
-                    onValueChange={field.onChange}
-                    placeholder={t("fields.installedAt.placeholder")}
-                    inputClassName="text-sm md:text-base"
-                    resetLabel={t("fields.installedAt.resetLabel")}
-                    value={field.value}
-                  />
-                </div>
                 <FormMessage />
               </FormItem>
             )}

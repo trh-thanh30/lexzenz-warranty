@@ -9,6 +9,14 @@ import {
 } from "@repo/shared/utils";
 import type { WarrantyActivationFormValues } from "./warranty-activation-form.schema";
 
+export function getCurrentWarrantyActivationDateTimeValue(
+  now: Date = new Date(),
+) {
+  const pad = (part: number) => String(part).padStart(2, "0");
+
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+}
+
 export function getActivationCodeFromQrFragment(fragment: string) {
   const params = new URLSearchParams(fragment.replace(/^#\??/, ""));
   const rawCode = params.get("code");
