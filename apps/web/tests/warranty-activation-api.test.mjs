@@ -195,7 +195,7 @@ test("warranty activation form only asks for an SP activation code", async () =>
   }
 });
 
-test("warranty activation pairs code and installation date and accepts multiline address", async () => {
+test("warranty activation asks for the code and accepts multiline address", async () => {
   const formSource = await readFile(
     new URL(
       "../src/views/warranty/components/warranty-activation-request-form.tsx",
@@ -204,14 +204,11 @@ test("warranty activation pairs code and installation date and accepts multiline
     "utf8",
   );
 
-  for (const name of ["activationCode", "installedAt"]) {
-    assert.match(
-      formSource,
-      new RegExp(
-        `name="${name}"[\\s\\S]*?<FormItem className="min-w-0(?: [^"]*)?">`,
-      ),
-    );
-  }
+  assert.match(
+    formSource,
+    /name="activationCode"[\s\S]*?<FormItem className="min-w-0(?: [^"]*)?">/,
+  );
+  assert.match(formSource, /name="installedAt"/);
 
   assert.match(formSource, /className="grid gap-5 sm:grid-cols-2"/);
   assert.match(
@@ -220,40 +217,21 @@ test("warranty activation pairs code and installation date and accepts multiline
   );
 });
 
-test("warranty activation uses the shared date-time picker", async () => {
-  const [formSource, viSource, enSource] = await Promise.all([
-    readFile(
-      new URL(
-        "../src/views/warranty/components/warranty-activation-request-form.tsx",
-        import.meta.url,
-      ),
-      "utf8",
+test("warranty activation renders installation time in a disabled picker", async () => {
+  const formSource = await readFile(
+    new URL(
+      "../src/views/warranty/components/warranty-activation-request-form.tsx",
+      import.meta.url,
     ),
-    readFile(new URL("../src/messages/vi.json", import.meta.url), "utf8"),
-    readFile(new URL("../src/messages/en.json", import.meta.url), "utf8"),
-  ]);
+    "utf8",
+  );
 
-  assert.match(formSource, /DateTimePicker/);
+  assert.match(formSource, /name="installedAt"/);
+  assert.match(formSource, /<DateTimePicker[\s\S]*?disabled/);
   assert.match(
     formSource,
-    /<div className="\[&_input\]:h-12 \[&_button\]:size-12">\s*<DateTimePicker/,
+    /form\.setValue\(\s*"installedAt",\s*getCurrentWarrantyActivationDateTimeValue\(\)/,
   );
-  assert.doesNotMatch(formSource, /type="datetime-local"/);
-
-  for (const source of [viSource, enSource]) {
-    const installedAt = JSON.parse(source).Warranty.activate.fields.installedAt;
-    for (const key of [
-      "calendarAriaLabel",
-      "clearLabel",
-      "hourLabel",
-      "minuteLabel",
-      "placeholder",
-      "resetLabel",
-    ]) {
-      assert.equal(typeof installedAt[key], "string", `missing ${key}`);
-      assert.notEqual(installedAt[key].trim(), "", `empty ${key}`);
-    }
-  }
 });
 
 test("warranty activation schema validates the required public fields", async () => {
