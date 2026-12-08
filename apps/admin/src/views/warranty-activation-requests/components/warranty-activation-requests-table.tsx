@@ -27,11 +27,14 @@ import {
 } from "@repo/ui";
 import {
   CheckCircle2,
+  Ban,
   Download,
   Eye,
   FileText,
   MoreHorizontal,
   Pencil,
+  RotateCcw,
+  Trash2,
   XCircle,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -203,10 +206,17 @@ function WarrantyActivationRequestTableRow({
       </TableCell>
 
       <TableCell>
-        <WarrantyActivationRequestStatusBadge
-          label={t(`statuses.${request.status}`)}
-          status={request.status}
-        />
+        <div className="flex items-center gap-2">
+          <WarrantyActivationRequestStatusBadge
+            label={t(`statuses.${request.status}`)}
+            status={request.status}
+          />
+          {request.deletedAt ? (
+            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+              {t("deletedBadge")}
+            </span>
+          ) : null}
+        </div>
       </TableCell>
       <TableCell className="whitespace-nowrap">
         {formatActivationRequestDate(request.createdAt, locale)}
@@ -262,10 +272,17 @@ function WarrantyActivationRequestMobileCard({
 
       <dl className="mt-3 space-y-2">
         <MobileStatusRow label={t("status")}>
-          <WarrantyActivationRequestStatusBadge
-            label={t(`statuses.${request.status}`)}
-            status={request.status}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <WarrantyActivationRequestStatusBadge
+              label={t(`statuses.${request.status}`)}
+              status={request.status}
+            />
+            {request.deletedAt ? (
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                {t("deletedBadge")}
+              </span>
+            ) : null}
+          </div>
         </MobileStatusRow>
       </dl>
 
@@ -385,6 +402,19 @@ function WarrantyActivationRequestActions({
     Boolean(request.certificate) && !request.items?.length;
   const approveLabel =
     request.status === "APPROVED" ? t("activate") : t("approve");
+  const canCancel =
+    !request.deletedAt &&
+    ["PENDING", "APPROVED", "ACTIVATED"].includes(request.status) &&
+    hasPermission(PERMISSIONS.WARRANTY_ACTIVATION_REQUEST_CANCEL) &&
+    (request.status !== "ACTIVATED" ||
+      hasPermission(PERMISSIONS.WARRANTY_VOID));
+  const canDelete =
+    !request.deletedAt &&
+    ["REJECTED", "CANCELLED"].includes(request.status) &&
+    hasPermission(PERMISSIONS.WARRANTY_ACTIVATION_REQUEST_DELETE);
+  const canRestore =
+    Boolean(request.deletedAt) &&
+    hasPermission(PERMISSIONS.WARRANTY_ACTIVATION_REQUEST_RESTORE);
 
   return (
     <DropdownMenu>
@@ -438,6 +468,32 @@ function WarrantyActivationRequestActions({
           <DropdownMenuItem onSelect={() => onAction(request, "reject")}>
             <XCircle className="mr-2 size-4" />
             {t("reject")}
+          </DropdownMenuItem>
+        ) : null}
+        {canCancel || canDelete || canRestore ? (
+          <DropdownMenuSeparator />
+        ) : null}
+        {canCancel ? (
+          <DropdownMenuItem onSelect={() => onAction(request, "cancel")}>
+            <Ban className="mr-2 size-4" />
+            {request.status === "ACTIVATED"
+              ? t("cancelActivation")
+              : t("cancelRequest")}
+          </DropdownMenuItem>
+        ) : null}
+        {canDelete ? (
+          <DropdownMenuItem
+            className="text-destructive focus:text-destructive"
+            onSelect={() => onAction(request, "delete")}
+          >
+            <Trash2 className="mr-2 size-4" />
+            {t("deleteRequest")}
+          </DropdownMenuItem>
+        ) : null}
+        {canRestore ? (
+          <DropdownMenuItem onSelect={() => onAction(request, "restore")}>
+            <RotateCcw className="mr-2 size-4" />
+            {t("restoreRequest")}
           </DropdownMenuItem>
         ) : null}
       </DropdownMenuContent>

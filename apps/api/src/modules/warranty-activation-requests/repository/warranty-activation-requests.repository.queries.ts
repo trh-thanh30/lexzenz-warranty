@@ -1,6 +1,6 @@
 import { ListWarrantyActivationRequestsDto } from '@/modules/warranty-activation-requests/dto/list-warranty-activation-requests.dto';
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma, warranty_activation_request_status } from '@prisma/client';
 
 function buildWarrantyActivationRequestOrderBy(
   sortBy?: keyof Prisma.WarrantyActivationRequestOrderByWithRelationInput,
@@ -55,6 +55,22 @@ export class WarrantyActivationRequestQueries {
       select: { id: true, code_ciphertext: true, status: true },
     },
     reviewed_by: {
+      select: {
+        id: true,
+        email: true,
+        full_name: true,
+        username: true,
+      },
+    },
+    cancelled_by: {
+      select: {
+        id: true,
+        email: true,
+        full_name: true,
+        username: true,
+      },
+    },
+    deleted_by: {
       select: {
         id: true,
         email: true,
@@ -160,7 +176,15 @@ export class WarrantyActivationRequestQueries {
       : undefined;
     const where: Prisma.WarrantyActivationRequestWhereInput = {
       dealer_id: dealerIds ? { in: dealerIds } : undefined,
-      status: filters.status,
+      status: filters.status ?? {
+        not: warranty_activation_request_status.CANCELLED,
+      },
+      deleted_at:
+        filters.visibility === 'ALL'
+          ? undefined
+          : filters.visibility === 'DELETED'
+            ? { not: null }
+            : null,
       created_at: hasCreatedAtFilter ? createdAtFilter : undefined,
       AND: [searchFilter, warrantyCodeFilter].filter(
         (filter): filter is Prisma.WarrantyActivationRequestWhereInput =>

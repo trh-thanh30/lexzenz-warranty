@@ -41,6 +41,18 @@ export type WarrantyActivationRequestWithRelations =
       full_name: string | null;
       username: string;
     } | null;
+    cancelled_by?: {
+      id: string;
+      email: string;
+      full_name: string | null;
+      username: string;
+    } | null;
+    deleted_by?: {
+      id: string;
+      email: string;
+      full_name: string | null;
+      username: string;
+    } | null;
     activation_code?: {
       id: string;
       code_ciphertext?: string;
@@ -189,6 +201,30 @@ export function toWarrantyActivationRequestResponse(
         }
       : null,
     reviewedAt: request.reviewed_at?.toISOString() ?? null,
+    cancelledById: request.cancelled_by_id,
+    cancelledBy: request.cancelled_by
+      ? {
+          id: request.cancelled_by.id,
+          displayName:
+            request.cancelled_by.full_name ?? request.cancelled_by.username,
+          email: request.cancelled_by.email,
+          username: request.cancelled_by.username,
+        }
+      : null,
+    cancelledAt: request.cancelled_at?.toISOString() ?? null,
+    cancelReason: request.cancel_reason,
+    deletedById: request.deleted_by_id,
+    deletedBy: request.deleted_by
+      ? {
+          id: request.deleted_by.id,
+          displayName:
+            request.deleted_by.full_name ?? request.deleted_by.username,
+          email: request.deleted_by.email,
+          username: request.deleted_by.username,
+        }
+      : null,
+    deletedAt: request.deleted_at?.toISOString() ?? null,
+    deleteReason: request.delete_reason,
     activatedWarrantyId: request.activated_warranty_id,
     activatedWarranty: request.activated_warranty
       ? {

@@ -8,8 +8,10 @@ import {
   type UseQueryOptions,
 } from "@tanstack/react-query";
 import type {
+  CancelWarrantyActivationRequestBody,
   CreateAdminWarrantyActivationRequestBody,
   CreateWarrantyActivationRequestBody,
+  DeleteWarrantyActivationRequestBody,
   ListWarrantyActivationRequestsQuery,
   PaginatedResponse,
   ReviewWarrantyActivationRequestBody,
@@ -160,4 +162,55 @@ export function useResendWarrantyActivationRequestCertificateEmail(
       );
     },
   });
+}
+
+function useLifecycleMutation<TBody>(
+  requestId: string | null,
+  mutationFn: (body: TBody) => Promise<WarrantyActivationRequestSummary>,
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: (request) => {
+      void queryClient.invalidateQueries({
+        queryKey: warrantyActivationRequestKeys.all,
+      });
+      void queryClient.invalidateQueries({ queryKey: ["products"] });
+      void queryClient.invalidateQueries({ queryKey: ["warranties"] });
+      queryClient.setQueryData(
+        warrantyActivationRequestKeys.detail(requestId),
+        request,
+      );
+    },
+  });
+}
+
+export function useCancelWarrantyActivationRequest(requestId: string | null) {
+  return useLifecycleMutation<CancelWarrantyActivationRequestBody>(
+    requestId,
+    (body) =>
+      warrantyActivationRequestsService.cancelWarrantyActivationRequest(
+        requestId ?? "",
+        body,
+      ),
+  );
+}
+
+export function useDeleteWarrantyActivationRequest(requestId: string | null) {
+  return useLifecycleMutation<DeleteWarrantyActivationRequestBody>(
+    requestId,
+    (body) =>
+      warrantyActivationRequestsService.deleteWarrantyActivationRequest(
+        requestId ?? "",
+        body,
+      ),
+  );
+}
+
+export function useRestoreWarrantyActivationRequest(requestId: string | null) {
+  return useLifecycleMutation<void>(requestId, () =>
+    warrantyActivationRequestsService.restoreWarrantyActivationRequest(
+      requestId ?? "",
+    ),
+  );
 }

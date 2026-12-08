@@ -16,6 +16,22 @@ import {
 describe('WarrantyActivationRequestsRepository', () => {
   const queries = new WarrantyActivationRequestQueries();
 
+  it('excludes cancelled requests from the all-status view', () => {
+    const { where } = queries.buildListQuery({});
+
+    expect(where.status).toEqual({
+      not: warranty_activation_request_status.CANCELLED,
+    });
+  });
+
+  it('includes cancelled requests when explicitly filtering by cancelled', () => {
+    const { where } = queries.buildListQuery({
+      status: warranty_activation_request_status.CANCELLED,
+    });
+
+    expect(where.status).toBe(warranty_activation_request_status.CANCELLED);
+  });
+
   it('reserves activation codes and creates the request atomically', async () => {
     const reserveCodes = jest.fn().mockResolvedValue({ count: 1 });
     const createRequest = jest.fn().mockResolvedValue({ id: 'request-id' });

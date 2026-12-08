@@ -1,6 +1,7 @@
 import { PaginationQueryDto } from '@/common/dto/pagination-query.dto';
 import { warranty_activation_request_status } from '@prisma/client';
 import {
+  IsIn,
   IsDateString,
   IsEnum,
   IsOptional,
@@ -31,4 +32,8 @@ export class ListWarrantyActivationRequestsDto extends PaginationQueryDto {
   @IsOptional()
   @IsDateString()
   dateTo?: string;
+
+  @IsOptional()
+  @IsIn(['ACTIVE', 'DELETED', 'ALL'])
+  visibility?: 'ACTIVE' | 'DELETED' | 'ALL';
 }

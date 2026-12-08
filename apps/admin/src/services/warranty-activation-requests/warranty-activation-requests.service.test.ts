@@ -84,6 +84,72 @@ test("retries an aggregate activation request certificate", async () => {
     },
   ]);
 });
+
+test("sends lifecycle actions to their dedicated endpoints", async () => {
+  const calls: unknown[] = [];
+  const http = {
+    async post(url: string, body?: unknown) {
+      calls.push({ method: "POST", url, body });
+      return { data: { success: true, data: { id: "request-id" } } };
+    },
+  };
+  const service = createWarrantyActivationRequestsService(
+    http as unknown as WarrantyActivationRequestsHttpClient,
+  );
+
+  await service.cancelWarrantyActivationRequest("request-id", {
+    reason: "Khách yêu cầu hủy",
+  });
+  await service.deleteWarrantyActivationRequest("request-id", {
+    reason: "Dữ liệu thử nghiệm",
+  });
+  await service.restoreWarrantyActivationRequest("request-id");
+
+  assert.deepEqual(calls, [
+    {
+      method: "POST",
+      url: "/warranty-activation-requests/request-id/cancel",
+      body: { reason: "Khách yêu cầu hủy" },
+    },
+    {
+      method: "POST",
+      url: "/warranty-activation-requests/request-id/delete",
+      body: { reason: "Dữ liệu thử nghiệm" },
+    },
+    {
+      method: "POST",
+      url: "/warranty-activation-requests/request-id/restore",
+      body: {},
+    },
+  ]);
+});
+
+test("passes deleted-record visibility to the list API", async () => {
+  const calls: unknown[] = [];
+  const http = {
+    async get(url: string, config?: unknown) {
+      calls.push({ url, config });
+      return {
+        data: {
+          success: true,
+          data: { items: [], meta: { page: 1, total: 0, totalPages: 0 } },
+        },
+      };
+    },
+  };
+  const service = createWarrantyActivationRequestsService(
+    http as unknown as WarrantyActivationRequestsHttpClient,
+  );
+
+  await service.listWarrantyActivationRequests({ visibility: "DELETED" });
+
+  assert.deepEqual(calls, [
+    {
+      url: "/warranty-activation-requests",
+      config: { params: { visibility: "DELETED" } },
+    },
+  ]);
+});
 test("creates an admin activation request from a selected product", async () => {
   const calls: unknown[] = [];
   const body = {

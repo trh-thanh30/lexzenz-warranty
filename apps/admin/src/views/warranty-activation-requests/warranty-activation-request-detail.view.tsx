@@ -23,6 +23,7 @@ import {
 } from "@repo/ui";
 import {
   CheckCircle2,
+  Ban,
   Download,
   FileSearch,
   FileText,
@@ -31,11 +32,13 @@ import {
   Pencil,
   RotateCcw,
   Send,
+  Trash2,
   XCircle,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { ReviewWarrantyActivationRequestDialog } from "./components/review-warranty-activation-request-dialog";
+import { WarrantyActivationRequestLifecycleDialog } from "./components/warranty-activation-request-lifecycle-dialog";
 import {
   WarrantyActivationRequestDetailCard,
   WarrantyActivationRequestDetailSkeleton,
@@ -96,6 +99,21 @@ export function WarrantyActivationRequestDetailView({
       !request.certificate.storageKey ||
       request.certificate?.needsRegeneration) &&
     hasPermission(PERMISSIONS.WARRANTY_UPDATE);
+  const canCancel =
+    Boolean(request) &&
+    !request?.deletedAt &&
+    ["PENDING", "APPROVED", "ACTIVATED"].includes(request?.status ?? "") &&
+    hasPermission(PERMISSIONS.WARRANTY_ACTIVATION_REQUEST_CANCEL) &&
+    (request?.status !== "ACTIVATED" ||
+      hasPermission(PERMISSIONS.WARRANTY_VOID));
+  const canDelete =
+    Boolean(request) &&
+    !request?.deletedAt &&
+    ["REJECTED", "CANCELLED"].includes(request?.status ?? "") &&
+    hasPermission(PERMISSIONS.WARRANTY_ACTIVATION_REQUEST_DELETE);
+  const canRestore =
+    Boolean(request?.deletedAt) &&
+    hasPermission(PERMISSIONS.WARRANTY_ACTIVATION_REQUEST_RESTORE);
 
   async function resendCertificateEmail() {
     try {
@@ -149,6 +167,9 @@ export function WarrantyActivationRequestDetailView({
         descriptionAccessory={
           (canEdit ||
             canReview ||
+            canCancel ||
+            canDelete ||
+            canRestore ||
             canResendCertificateEmail ||
             canUseCertificate ||
             canRetryCertificate) &&
@@ -257,7 +278,7 @@ export function WarrantyActivationRequestDetailView({
                   ) : null}
                 </div>
               ) : null}
-              {canEdit || canReview ? (
+              {canEdit || canReview || canCancel || canDelete || canRestore ? (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button
@@ -295,6 +316,36 @@ export function WarrantyActivationRequestDetailView({
                       >
                         <XCircle className="mr-2 size-4" />
                         {t("reject")}
+                      </DropdownMenuItem>
+                    ) : null}
+                    {canCancel || canDelete || canRestore ? (
+                      <DropdownMenuSeparator />
+                    ) : null}
+                    {canCancel ? (
+                      <DropdownMenuItem
+                        onSelect={() => actions.openAction(request, "cancel")}
+                      >
+                        <Ban className="mr-2 size-4" />
+                        {request.status === "ACTIVATED"
+                          ? t("cancelActivation")
+                          : t("cancelRequest")}
+                      </DropdownMenuItem>
+                    ) : null}
+                    {canDelete ? (
+                      <DropdownMenuItem
+                        className="text-destructive focus:text-destructive"
+                        onSelect={() => actions.openAction(request, "delete")}
+                      >
+                        <Trash2 className="mr-2 size-4" />
+                        {t("deleteRequest")}
+                      </DropdownMenuItem>
+                    ) : null}
+                    {canRestore ? (
+                      <DropdownMenuItem
+                        onSelect={() => actions.openAction(request, "restore")}
+                      >
+                        <RotateCcw className="mr-2 size-4" />
+                        {t("restoreRequest")}
                       </DropdownMenuItem>
                     ) : null}
                   </DropdownMenuContent>
@@ -342,6 +393,28 @@ export function WarrantyActivationRequestDetailView({
           open={
             actions.activeAction === "approve" ||
             actions.activeAction === "reject"
+          }
+          request={actions.selectedRequest}
+        />
+        <WarrantyActivationRequestLifecycleDialog
+          action={
+            actions.activeAction === "delete"
+              ? "delete"
+              : actions.activeAction === "restore"
+                ? "restore"
+                : "cancel"
+          }
+          isPending={actions.isLifecyclePending}
+          onConfirm={(reason) => {
+            void actions.confirmLifecycleAction(reason);
+          }}
+          onOpenChange={(open) => {
+            if (!open) actions.closeAction();
+          }}
+          open={
+            actions.activeAction === "cancel" ||
+            actions.activeAction === "delete" ||
+            actions.activeAction === "restore"
           }
           request={actions.selectedRequest}
         />

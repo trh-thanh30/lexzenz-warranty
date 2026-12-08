@@ -40,4 +40,16 @@ describe('clientConfig customer-facing URLs', () => {
 
     expect(clientConfig().warrantyActivationUrl).toBeUndefined();
   });
+
+  it('reads the customer-facing activation request tracking URL', () => {
+    jest.replaceProperty(process, 'env', {
+      ...process.env,
+      CLIENT_WARRANTY_TRACKING_URL:
+        ' https://portal.example.com/vi/warranty/track ',
+    });
+
+    expect(clientConfig().warrantyTrackingUrl).toBe(
+      'https://portal.example.com/vi/warranty/track',
+    );
+  });
 });

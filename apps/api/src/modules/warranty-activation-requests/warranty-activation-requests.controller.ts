@@ -5,6 +5,7 @@ import { CreateWarrantyActivationRequestDto } from '@/modules/warranty-activatio
 import { CreateAdminWarrantyActivationRequestDto } from '@/modules/warranty-activation-requests/dto/create-admin-warranty-activation-request.dto';
 import { ListWarrantyActivationRequestsDto } from '@/modules/warranty-activation-requests/dto/list-warranty-activation-requests.dto';
 import { ReviewWarrantyActivationRequestDto } from '@/modules/warranty-activation-requests/dto/review-warranty-activation-request.dto';
+import { WarrantyActivationRequestActionReasonDto } from '@/modules/warranty-activation-requests/dto/warranty-activation-request-action-reason.dto';
 import { CreateWarrantyActivationRequestUseCase } from '@/modules/warranty-activation-requests/use-cases/create-warranty-activation-request.use-case';
 import { CreateAdminWarrantyActivationRequestUseCase } from '@/modules/warranty-activation-requests/use-cases/create-admin-warranty-activation-request.use-case';
 import { DownloadWarrantyActivationRequestCertificateUseCase } from '@/modules/warranty-activation-requests/use-cases/download-warranty-activation-request-certificate.use-case';
@@ -15,6 +16,9 @@ import { ReviewWarrantyActivationRequestUseCase } from '@/modules/warranty-activ
 import { ResendWarrantyActivationRequestCertificateEmailUseCase } from '@/modules/warranty-activation-requests/use-cases/resend-warranty-activation-request-certificate-email.use-case';
 import { RetryWarrantyActivationRequestCertificateUseCase } from '@/modules/warranty-activation-requests/use-cases/retry-warranty-activation-request-certificate.use-case';
 import { UpdateAdminWarrantyActivationRequestUseCase } from '@/modules/warranty-activation-requests/use-cases/update-admin-warranty-activation-request.use-case';
+import { CancelWarrantyActivationRequestUseCase } from '@/modules/warranty-activation-requests/use-cases/cancel-warranty-activation-request.use-case';
+import { RestoreWarrantyActivationRequestUseCase } from '@/modules/warranty-activation-requests/use-cases/restore-warranty-activation-request.use-case';
+import { SoftDeleteWarrantyActivationRequestUseCase } from '@/modules/warranty-activation-requests/use-cases/soft-delete-warranty-activation-request.use-case';
 import {
   Body,
   Controller,
@@ -49,6 +53,9 @@ export class WarrantyActivationRequestsController {
     private readonly resendWarrantyActivationRequestCertificateEmailUseCase: ResendWarrantyActivationRequestCertificateEmailUseCase,
     private readonly retryWarrantyActivationRequestCertificateUseCase: RetryWarrantyActivationRequestCertificateUseCase,
     private readonly updateAdminWarrantyActivationRequestUseCase: UpdateAdminWarrantyActivationRequestUseCase,
+    private readonly cancelWarrantyActivationRequestUseCase: CancelWarrantyActivationRequestUseCase,
+    private readonly restoreWarrantyActivationRequestUseCase: RestoreWarrantyActivationRequestUseCase,
+    private readonly softDeleteWarrantyActivationRequestUseCase: SoftDeleteWarrantyActivationRequestUseCase,
   ) {}
 
   @Post('admin')
@@ -172,6 +179,36 @@ export class WarrantyActivationRequestsController {
       id,
       user,
     );
+  }
+
+  @Post(':id/cancel')
+  @Permissions([permission_key.WARRANTY_ACTIVATION_REQUEST_CANCEL])
+  cancel(
+    @Param('id') id: string,
+    @Body() dto: WarrantyActivationRequestActionReasonDto,
+    @User() user: RequestUser,
+  ) {
+    return this.cancelWarrantyActivationRequestUseCase.execute(id, dto, user);
+  }
+
+  @Post(':id/delete')
+  @Permissions([permission_key.WARRANTY_ACTIVATION_REQUEST_DELETE])
+  softDelete(
+    @Param('id') id: string,
+    @Body() dto: WarrantyActivationRequestActionReasonDto,
+    @User() user: RequestUser,
+  ) {
+    return this.softDeleteWarrantyActivationRequestUseCase.execute(
+      id,
+      dto,
+      user,
+    );
+  }
+
+  @Post(':id/restore')
+  @Permissions([permission_key.WARRANTY_ACTIVATION_REQUEST_RESTORE])
+  restore(@Param('id') id: string, @User() user: RequestUser) {
+    return this.restoreWarrantyActivationRequestUseCase.execute(id, user);
   }
   private async sendCertificateFile(
     id: string,

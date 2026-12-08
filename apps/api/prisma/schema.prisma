@@ -34,6 +34,8 @@ model User {
   warranty_claim_service_center_changes WarrantyClaimServiceCenterHistory[] @relation("WarrantyClaimServiceCenterChangedBy")
   reviewed_warranty_activation_requests WarrantyActivationRequest[]         @relation("WarrantyActivationRequestReviewedBy")
   created_warranty_activation_requests  WarrantyActivationRequest[]         @relation("WarrantyActivationRequestCreatedBy")
+  cancelled_warranty_activation_requests WarrantyActivationRequest[]        @relation("WarrantyActivationRequestCancelledBy")
+  deleted_warranty_activation_requests   WarrantyActivationRequest[]        @relation("WarrantyActivationRequestDeletedBy")
   activated_warranties                  Warranty[]                          @relation("WarrantyActivatedBy")
   voided_warranties                     Warranty[]                          @relation("WarrantyVoidedBy")
   published_website_site_revisions      WebsiteSiteRevision[]               @relation("WebsiteSitePublishedBy")
@@ -767,6 +769,12 @@ model WarrantyActivationRequest {
   customer_id              String?                            @db.Uuid
   reviewed_by_id           String?                            @db.Uuid
   reviewed_at              DateTime?
+  cancelled_by_id          String?                            @db.Uuid
+  cancelled_at             DateTime?
+  cancel_reason            String?
+  deleted_by_id            String?                            @db.Uuid
+  deleted_at               DateTime?
+  delete_reason            String?
   activated_warranty_id    String?                            @unique @db.Uuid
   activation_code_id       String?                            @unique @db.Uuid
   metadata                 Json?
@@ -779,6 +787,8 @@ model WarrantyActivationRequest {
   product            Product?                              @relation(fields: [product_id], references: [id], onDelete: SetNull)
   dealer             Dealer?                               @relation(fields: [dealer_id], references: [id], onDelete: SetNull)
   reviewed_by        User?                                 @relation("WarrantyActivationRequestReviewedBy", fields: [reviewed_by_id], references: [id], onDelete: SetNull)
+  cancelled_by       User?                                 @relation("WarrantyActivationRequestCancelledBy", fields: [cancelled_by_id], references: [id], onDelete: SetNull)
+  deleted_by         User?                                 @relation("WarrantyActivationRequestDeletedBy", fields: [deleted_by_id], references: [id], onDelete: SetNull)
   activated_warranty Warranty?                             @relation(fields: [activated_warranty_id], references: [id], onDelete: SetNull)
   activation_code    ActivationCode?                       @relation("ActivationCodeRequest", fields: [activation_code_id], references: [id], onDelete: SetNull)
   items              WarrantyActivationRequestItem[]
@@ -798,6 +808,10 @@ model WarrantyActivationRequest {
   @@index([customer_id])
   @@index([province_code])
   @@index([created_at])
+  @@index([cancelled_at])
+  @@index([cancelled_by_id])
+  @@index([deleted_at])
+  @@index([deleted_by_id])
   @@index([warranty_code, customer_phone, status], map: "warranty_activation_request_lookup_pending")
   @@map("warranty_activation_request")
 }
@@ -1134,6 +1148,9 @@ enum permission_key {
   WARRANTY_UPDATE // Cập nhật hồ sơ bảo hành.
   WARRANTY_ACTIVATE // Kích hoạt bảo hành.
   WARRANTY_VOID // Hủy hiệu lực bảo hành.
+  WARRANTY_ACTIVATION_REQUEST_CANCEL // Hủy yêu cầu kích hoạt bảo hành.
+  WARRANTY_ACTIVATION_REQUEST_DELETE // Xóa mềm yêu cầu kích hoạt bảo hành.
+  WARRANTY_ACTIVATION_REQUEST_RESTORE // Khôi phục yêu cầu kích hoạt bảo hành đã xóa.
   WARRANTY_LOOKUP_OWN // Tra cứu bảo hành của chính người dùng.
 
   WARRANTY_CLAIM_VIEW // Xem khiếu nại bảo hành.

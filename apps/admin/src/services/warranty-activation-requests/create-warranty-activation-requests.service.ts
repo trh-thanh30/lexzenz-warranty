@@ -1,6 +1,8 @@
 import type {
+  CancelWarrantyActivationRequestBody,
   CreateAdminWarrantyActivationRequestBody,
   CreateWarrantyActivationRequestBody,
+  DeleteWarrantyActivationRequestBody,
   ListWarrantyActivationRequestsQuery,
   PaginatedResponse,
   ReviewWarrantyActivationRequestBody,
@@ -127,6 +129,38 @@ export function createWarrantyActivationRequestsService(
       return unwrap(
         await http.post<WarrantyActivationRequestSummary>(
           `/warranty-activation-requests/${requestId}/certificate/retry`,
+          {},
+        ),
+      );
+    },
+    async cancelWarrantyActivationRequest(
+      requestId: string,
+      body: CancelWarrantyActivationRequestBody,
+    ): Promise<WarrantyActivationRequestSummary> {
+      return unwrap(
+        await http.post<WarrantyActivationRequestSummary>(
+          `/warranty-activation-requests/${requestId}/cancel`,
+          body,
+        ),
+      );
+    },
+    async deleteWarrantyActivationRequest(
+      requestId: string,
+      body: DeleteWarrantyActivationRequestBody,
+    ): Promise<WarrantyActivationRequestSummary> {
+      return unwrap(
+        await http.post<WarrantyActivationRequestSummary>(
+          `/warranty-activation-requests/${requestId}/delete`,
+          body,
+        ),
+      );
+    },
+    async restoreWarrantyActivationRequest(
+      requestId: string,
+    ): Promise<WarrantyActivationRequestSummary> {
+      return unwrap(
+        await http.post<WarrantyActivationRequestSummary>(
+          `/warranty-activation-requests/${requestId}/restore`,
           {},
         ),
       );
