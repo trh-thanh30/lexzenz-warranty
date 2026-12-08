@@ -27,6 +27,7 @@ import { SoftDeleteWarrantyActivationRequestUseCase } from '@/modules/warranty-a
 import { WarrantyActivationRequestsController } from '@/modules/warranty-activation-requests/warranty-activation-requests.controller';
 import { WarrantyCertificatesModule } from '@/modules/warranty-certificates/modules/warranty-certificates.module';
 import { ActivationCodesModule } from '@/modules/activation-codes/activation-codes.module';
+import { EmailModule } from '@/modules/email/email.module';
 import { Module } from '@nestjs/common';
 
 @Module({
@@ -36,6 +37,7 @@ import { Module } from '@nestjs/common';
     CategoriesModule,
     CustomersModule,
     DealersModule,
+    EmailModule,
     NotificationModule,
     PrismaModule,
     ProductsModule,

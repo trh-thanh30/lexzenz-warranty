@@ -1,0 +1,205 @@
+<mjml>
+  <mj-head>
+    <mj-title>{{subject}}</mj-title>
+    <mj-preview>Yêu cầu
+      {{requestCode}}
+      đã được tiếp nhận và đang chờ duyệt.</mj-preview>
+    <mj-font
+      name='Inter'
+      href='https://fonts.googleapis.com/css?family=Inter:400,500,600,700'
+    />
+    <mj-attributes>
+      <mj-all font-family="'Inter', Arial, Helvetica, sans-serif" />
+      <mj-text color='#374151' font-size='15px' line-height='1.7' />
+      <mj-section padding='0' />
+    </mj-attributes>
+    <mj-style>
+      @media only screen and (max-width: 600px) { .mobile-padding > table >
+      tbody > tr > td { padding-left: 20px !important; padding-right: 20px
+      !important; } .mobile-center div, .mobile-center td { text-align: center
+      !important; } .mobile-logo { text-align: center !important; } .mobile-logo
+      table { margin: 0 auto !important; } .mobile-logo img { margin: 0 auto
+      !important; } }
+    </mj-style>
+  </mj-head>
+
+  <mj-body background-color='#f3f4f6' width='600px'>
+    <mj-section background-color='#dc2626' padding='4px 0 0'>
+      <mj-column><mj-spacer height='1px' /></mj-column>
+    </mj-section>
+
+    <mj-section
+      css-class='mobile-padding'
+      background-color='#ffffff'
+      padding='24px 32px 20px'
+    >
+      <mj-column width='60%' vertical-align='middle'>
+        {{#if brandLogoUrl}}
+          <mj-image
+            css-class='mobile-logo'
+            align='left'
+            alt='FUJITEK và LEXZENZ'
+            padding='0'
+            src='{{brandLogoUrl}}'
+            width='180px'
+          />
+        {{else}}
+          <mj-text
+            css-class='mobile-center'
+            color='#111827'
+            font-size='22px'
+            font-weight='700'
+            padding='0'
+          >
+            FUJITEK
+            <span style='color:#9ca3af;font-weight:400;padding:0 7px;'>|</span>
+            <span style='color:#dc2626;'>LEXZENZ</span>
+          </mj-text>
+        {{/if}}
+      </mj-column>
+      <mj-column width='40%' vertical-align='middle'>
+        <mj-text
+          css-class='mobile-center'
+          align='right'
+          color='#64748b'
+          font-size='11px'
+          font-weight='700'
+          letter-spacing='1px'
+          padding='0'
+        >
+          BẢO HÀNH ĐIỆN TỬ
+        </mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section
+      css-class='mobile-padding'
+      background-color='#ffffff'
+      padding='26px 32px 12px'
+      border-top='1px solid #e5e7eb'
+    >
+      <mj-column>
+        <mj-text
+          align='center'
+          color='#16a34a'
+          font-size='25px'
+          font-weight='700'
+          padding='0 0 8px'
+        >
+          Đã tiếp nhận yêu cầu
+        </mj-text>
+        <mj-text align='center' color='#64748b' font-size='14px' padding='0'>
+          Yêu cầu kích hoạt bảo hành của bạn đang chờ quản trị viên kiểm tra.
+        </mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section
+      css-class='mobile-padding'
+      background-color='#ffffff'
+      padding='20px 32px 12px'
+    >
+      <mj-column>
+        <mj-text color='#111827' padding='0 0 14px'>
+          Xin chào
+          <strong>{{customerName}}</strong>,
+        </mj-text>
+        <mj-text color='#4b5563' padding='0'>
+          Fujitek &amp; Lexzenz đã nhận được thông tin kích hoạt bảo hành điện
+          tử của bạn. Chúng tôi sẽ thông báo sau khi yêu cầu được xử lý.
+        </mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section
+      css-class='mobile-padding'
+      background-color='#ffffff'
+      padding='10px 32px 24px'
+    >
+      <mj-column>
+        <mj-table padding='0' width='100%'>
+          <tr>
+            <td
+              style='padding:13px 16px;background:#f8fafc;border-left:4px solid #dc2626;color:#64748b;font-size:12px;width:38%;'
+            >Mã yêu cầu</td>
+            <td
+              style='padding:13px 16px;background:#f8fafc;color:#111827;font-size:14px;font-weight:700;word-break:break-word;'
+            >{{requestCode}}</td>
+          </tr>
+          <tr>
+            <td
+              style='padding:13px 16px;background:#f8fafc;border-left:4px solid #dc2626;color:#64748b;font-size:12px;'
+            >Mã bảo hành</td>
+            <td
+              style='padding:13px 16px;background:#f8fafc;color:#111827;font-size:14px;font-weight:700;word-break:break-word;'
+            >{{warrantyCode}}</td>
+          </tr>
+          <tr>
+            <td
+              style='padding:13px 16px;background:#f8fafc;border-left:4px solid #dc2626;color:#64748b;font-size:12px;'
+            >Trạng thái</td>
+            <td
+              style='padding:13px 16px;background:#f8fafc;color:#b45309;font-size:14px;font-weight:700;'
+            >Đang chờ duyệt</td>
+          </tr>
+          <tr>
+            <td
+              style='padding:13px 16px;background:#f8fafc;border-left:4px solid #dc2626;color:#64748b;font-size:12px;'
+            >Thời gian gửi</td>
+            <td
+              style='padding:13px 16px;background:#f8fafc;color:#111827;font-size:14px;'
+            >{{submittedAt}}</td>
+          </tr>
+        </mj-table>
+      </mj-column>
+    </mj-section>
+
+    {{#if trackingUrl}}
+      <mj-section
+        css-class='mobile-padding'
+        background-color='#ffffff'
+        padding='0 32px 28px'
+      >
+        <mj-column>
+          <mj-button
+            background-color='#dc2626'
+            border-radius='6px'
+            color='#ffffff'
+            font-size='14px'
+            font-weight='700'
+            href='{{trackingUrl}}'
+            padding='0'
+          >
+            Theo dõi yêu cầu
+          </mj-button>
+        </mj-column>
+      </mj-section>
+    {{/if}}
+
+    <mj-section
+      css-class='mobile-padding'
+      background-color='#ffffff'
+      padding='0 32px 28px'
+    >
+      <mj-column>
+        <mj-text align='center' color='#64748b' font-size='13px' padding='0'>
+          Vui lòng lưu mã yêu cầu để tra cứu hoặc đối chiếu khi cần hỗ trợ.
+        </mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section
+      css-class='mobile-padding'
+      background-color='#111827'
+      padding='18px 32px'
+    >
+      <mj-column>
+        <mj-text align='center' color='#cbd5e1' font-size='11px' padding='0'>
+          ©
+          {{year}}
+          Fujitek &amp; Lexzenz Việt Nam
+        </mj-text>
+      </mj-column>
+    </mj-section>
+  </mj-body>
+</mjml>
