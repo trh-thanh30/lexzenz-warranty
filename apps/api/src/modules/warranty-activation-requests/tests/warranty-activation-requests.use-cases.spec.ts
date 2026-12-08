@@ -1585,6 +1585,9 @@ describe('WarrantyActivationRequestsUseCases', () => {
 
 const baseRequest = {
   activated_warranty_id: null,
+  cancel_reason: null,
+  cancelled_at: null,
+  cancelled_by_id: null,
   address_detail: '1 Nguyen Trai',
   admin_note: null,
   brand: null,
@@ -1595,6 +1598,9 @@ const baseRequest = {
   customer_email: 'customer@example.com',
   customer_name: 'Nguyen Van A',
   customer_phone: '0901234567',
+  delete_reason: null,
+  deleted_at: null,
+  deleted_by_id: null,
   full_address: '1 Nguyen Trai, Phuong Ben Thanh, TP Ho Chi Minh',
   id: 'request-id',
   manufacture_year: null,

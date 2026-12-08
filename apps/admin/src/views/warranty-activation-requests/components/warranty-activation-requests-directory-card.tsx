@@ -49,6 +49,9 @@ type WarrantyActivationRequestsDirectoryCardProps = {
   onSortChange: (sortBy: WarrantyActivationRequestSortBy) => void;
   onViewCertificate: (request: WarrantyActivationRequestSummary) => void;
   onStatusChange: (value: WarrantyActivationRequestStatusFilter) => void;
+  onVisibilityChange: (
+    value: WarrantyActivationRequestDirectoryFilters["visibility"],
+  ) => void;
   pageSize: number;
   search: string;
   sortBy?: WarrantyActivationRequestSortBy;
@@ -72,6 +75,7 @@ export function WarrantyActivationRequestsDirectoryCard({
   onSortChange,
   onViewCertificate,
   onStatusChange,
+  onVisibilityChange,
   pageSize,
   search,
   sortBy,
@@ -82,7 +86,8 @@ export function WarrantyActivationRequestsDirectoryCard({
     Boolean(search.trim()) ||
     Boolean(filters.dateFrom) ||
     Boolean(filters.dateTo) ||
-    filters.status !== "ALL";
+    filters.status !== "ALL" ||
+    filters.visibility !== "ACTIVE";
 
   return (
     <Card className="min-w-0 w-full max-w-full">
@@ -100,6 +105,7 @@ export function WarrantyActivationRequestsDirectoryCard({
           onDateToChange={onDateToChange}
           onSearchChange={onSearchChange}
           onStatusChange={onStatusChange}
+          onVisibilityChange={onVisibilityChange}
           search={search}
         />
       </CardHeader>
@@ -132,6 +138,7 @@ function WarrantyActivationRequestsFilters({
   onDateToChange,
   onSearchChange,
   onStatusChange,
+  onVisibilityChange,
   search,
 }: Pick<
   WarrantyActivationRequestsDirectoryCardProps,
@@ -140,12 +147,13 @@ function WarrantyActivationRequestsFilters({
   | "onDateToChange"
   | "onSearchChange"
   | "onStatusChange"
+  | "onVisibilityChange"
   | "search"
 >) {
   const t = useTranslations("WarrantyActivationRequestsAdmin");
 
   return (
-    <div className="grid min-w-0 w-full grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+    <div className="grid min-w-0 w-full grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
       <div className="relative min-w-0">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
         <Input
@@ -167,6 +175,20 @@ function WarrantyActivationRequestsFilters({
         }))}
         triggerClassName="min-w-0 w-full max-w-full"
         value={filters.status}
+      />
+      <SelectControl
+        ariaLabel={t("visibilityFilter")}
+        onValueChange={(value) =>
+          onVisibilityChange(
+            value as WarrantyActivationRequestDirectoryFilters["visibility"],
+          )
+        }
+        options={(["ACTIVE", "DELETED", "ALL"] as const).map((visibility) => ({
+          label: t(`visibility.${visibility}`),
+          value: visibility,
+        }))}
+        triggerClassName="min-w-0 w-full max-w-full"
+        value={filters.visibility}
       />
       <DateRangePicker
         ariaLabel={t("dateRange")}

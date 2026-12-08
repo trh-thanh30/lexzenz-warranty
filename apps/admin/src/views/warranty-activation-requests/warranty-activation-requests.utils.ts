@@ -88,6 +88,7 @@ export function buildWarrantyActivationRequestListQuery({
   sortBy,
   sortOrder,
   status,
+  visibility = "ACTIVE",
 }: {
   dateFrom: string;
   dateTo: string;
@@ -97,6 +98,7 @@ export function buildWarrantyActivationRequestListQuery({
   sortBy?: ListWarrantyActivationRequestsQuery["sortBy"];
   sortOrder: "asc" | "desc";
   status: WarrantyActivationRequestDirectoryFilters["status"];
+  visibility?: WarrantyActivationRequestDirectoryFilters["visibility"];
 }): ListWarrantyActivationRequestsQuery {
   return omitUndefined({
     dateFrom: dateFrom || undefined,
@@ -107,6 +109,7 @@ export function buildWarrantyActivationRequestListQuery({
     sortBy,
     sortOrder,
     status: status === "ALL" ? undefined : status,
+    visibility,
   });
 }
 

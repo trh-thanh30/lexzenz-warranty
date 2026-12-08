@@ -1,7 +1,9 @@
 import { normalizePagination, paginate } from '@/common/pagination/pagination';
+import { ConflictError, NotFoundError } from '@/common/response';
 import { PrismaService } from '@/database/prisma/prisma.service';
 import { ListWarrantyActivationRequestsDto } from '@/modules/warranty-activation-requests/dto/list-warranty-activation-requests.dto';
 import { WarrantyActivationReviewTransactionRepository } from '@/modules/warranty-activation-requests/repository/warranty-activation-review-transaction.repository';
+import { WarrantyActivationLifecycleTransactionRepository } from '@/modules/warranty-activation-requests/repository/warranty-activation-lifecycle-transaction.repository';
 import { WarrantyActivationRequestQueries } from '@/modules/warranty-activation-requests/repository/warranty-activation-requests.repository.queries';
 import { OPEN_WARRANTY_ACTIVATION_REQUEST_STATUSES } from '@/modules/warranty-activation-requests/warranty-activation-requests.constants';
 import {
@@ -395,6 +397,53 @@ export class WarrantyActivationRequestsRepository {
     });
   }
 
+  softDelete(input: { actorId: string; id: string; reason: string }) {
+    return this.prismaService.$transaction(async (tx) => {
+      const deleted = await tx.warrantyActivationRequest.updateMany({
+        where: {
+          id: input.id,
+          deleted_at: null,
+          status: {
+            in: [
+              warranty_activation_request_status.REJECTED,
+              warranty_activation_request_status.CANCELLED,
+            ],
+          },
+        },
+        data: {
+          deleted_at: new Date(),
+          deleted_by_id: input.actorId,
+          delete_reason: input.reason,
+        },
+      });
+      if (deleted.count !== 1) {
+        throw new ConflictError(
+          'Warranty activation request is not eligible for deletion',
+        );
+      }
+      return tx.warrantyActivationRequest.findUniqueOrThrow({
+        where: { id: input.id },
+        include: this.queries.include,
+      });
+    });
+  }
+
+  restore(id: string) {
+    return this.prismaService.$transaction(async (tx) => {
+      const restored = await tx.warrantyActivationRequest.updateMany({
+        where: { id, deleted_at: { not: null } },
+        data: { deleted_at: null, deleted_by_id: null, delete_reason: null },
+      });
+      if (restored.count !== 1) {
+        throw new ConflictError('Warranty activation request is not deleted');
+      }
+      return tx.warrantyActivationRequest.findUniqueOrThrow({
+        where: { id },
+        include: this.queries.include,
+      });
+    });
+  }
+
   withReviewTransaction<T>(
     work: (
       repository: WarrantyActivationReviewTransactionRepository,
@@ -402,6 +451,18 @@ export class WarrantyActivationRequestsRepository {
   ) {
     return this.prismaService.$transaction((tx) =>
       work(new WarrantyActivationReviewTransactionRepository(tx, this.queries)),
+    );
+  }
+
+  withLifecycleTransaction<T>(
+    work: (
+      repository: WarrantyActivationLifecycleTransactionRepository,
+    ) => Promise<T>,
+  ) {
+    return this.prismaService.$transaction((tx) =>
+      work(
+        new WarrantyActivationLifecycleTransactionRepository(tx, this.queries),
+      ),
     );
   }
 

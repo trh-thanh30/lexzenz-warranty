@@ -21,6 +21,9 @@ import { ResendWarrantyActivationRequestCertificateEmailUseCase } from '@/module
 import { RetryWarrantyActivationRequestCertificateUseCase } from '@/modules/warranty-activation-requests/use-cases/retry-warranty-activation-request-certificate.use-case';
 import { ReviewWarrantyActivationRequestUseCase } from '@/modules/warranty-activation-requests/use-cases/review-warranty-activation-request.use-case';
 import { UpdateAdminWarrantyActivationRequestUseCase } from '@/modules/warranty-activation-requests/use-cases/update-admin-warranty-activation-request.use-case';
+import { CancelWarrantyActivationRequestUseCase } from '@/modules/warranty-activation-requests/use-cases/cancel-warranty-activation-request.use-case';
+import { RestoreWarrantyActivationRequestUseCase } from '@/modules/warranty-activation-requests/use-cases/restore-warranty-activation-request.use-case';
+import { SoftDeleteWarrantyActivationRequestUseCase } from '@/modules/warranty-activation-requests/use-cases/soft-delete-warranty-activation-request.use-case';
 import { WarrantyActivationRequestsController } from '@/modules/warranty-activation-requests/warranty-activation-requests.controller';
 import { WarrantyCertificatesModule } from '@/modules/warranty-certificates/modules/warranty-certificates.module';
 import { ActivationCodesModule } from '@/modules/activation-codes/activation-codes.module';
@@ -56,6 +59,9 @@ import { Module } from '@nestjs/common';
     UpdateAdminWarrantyActivationRequestUseCase,
     ResendWarrantyActivationRequestCertificateEmailUseCase,
     RetryWarrantyActivationRequestCertificateUseCase,
+    CancelWarrantyActivationRequestUseCase,
+    RestoreWarrantyActivationRequestUseCase,
+    SoftDeleteWarrantyActivationRequestUseCase,
   ],
   exports: [
     CreateWarrantyActivationRequestUseCase,

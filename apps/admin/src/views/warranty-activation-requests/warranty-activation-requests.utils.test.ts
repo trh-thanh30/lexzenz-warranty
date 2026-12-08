@@ -99,6 +99,7 @@ test("activation request directory uses one search query for request and warrant
       search: "WM-2026-ABC123",
       sortBy: "createdAt",
       sortOrder: "desc",
+      visibility: "ACTIVE",
     },
   );
 });

@@ -203,6 +203,32 @@ export function WarrantyActivationRequestDetailCard({
             label={t("rejectionReason")}
             value={request.rejectionReason ?? "-"}
           />
+          <DetailItem
+            label={t("cancelledAt")}
+            value={formatActivationRequestDate(request.cancelledAt, locale)}
+          />
+          <DetailItem
+            label={t("cancelledBy")}
+            value={formatUserSummary(request.cancelledBy)}
+          />
+          <DetailItem
+            label={t("deletedAt")}
+            value={formatActivationRequestDate(request.deletedAt, locale)}
+          />
+          <DetailItem
+            label={t("deletedBy")}
+            value={formatUserSummary(request.deletedBy)}
+          />
+          <DetailItem
+            className="sm:col-span-2"
+            label={t("cancelReason")}
+            value={request.cancelReason ?? "-"}
+          />
+          <DetailItem
+            className="sm:col-span-2"
+            label={t("deleteReason")}
+            value={request.deleteReason ?? "-"}
+          />
         </DetailSection>
 
         <DetailSection title={t("certificateInfo")}>

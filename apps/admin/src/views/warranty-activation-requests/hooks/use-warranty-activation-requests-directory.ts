@@ -23,6 +23,7 @@ const INITIAL_FILTERS = {
   dateFrom: "",
   dateTo: "",
   status: "ALL",
+  visibility: "ACTIVE",
 } satisfies WarrantyActivationRequestDirectoryFilters;
 
 export function useWarrantyActivationRequestsDirectory() {
@@ -66,6 +67,7 @@ export function useWarrantyActivationRequestsDirectory() {
     sortBy,
     sortOrder,
     status: filters.status,
+    visibility: filters.visibility,
   }) satisfies ListWarrantyActivationRequestsQuery;
   const requestsQuery = useWarrantyActivationRequests(listQuery, { enabled });
 
@@ -105,5 +107,6 @@ export function useWarrantyActivationRequestsDirectory() {
     updateDateTo: filterHandlers.dateTo,
     updateSearch: setSearch,
     updateStatusFilter: filterHandlers.status,
+    updateVisibilityFilter: filterHandlers.visibility,
   };
 }

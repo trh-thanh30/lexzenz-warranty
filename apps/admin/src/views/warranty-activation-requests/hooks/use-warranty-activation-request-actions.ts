@@ -9,7 +9,12 @@ import type {
 import { useExcel } from "@/src/hooks/use-excel";
 import { useToast } from "@/src/hooks/use-toast";
 import { getLocalizedApiError } from "@/src/lib/localized-api-error.utils";
-import { useReviewWarrantyActivationRequest } from "@/src/hooks/use-warranty-activation-requests";
+import {
+  useCancelWarrantyActivationRequest,
+  useDeleteWarrantyActivationRequest,
+  useRestoreWarrantyActivationRequest,
+  useReviewWarrantyActivationRequest,
+} from "@/src/hooks/use-warranty-activation-requests";
 import { warrantyActivationRequestsService } from "@/src/services/warranty-activation-requests/warranty-activation-requests.service";
 import type {
   SelectedWarrantyActivationRequest,
@@ -34,6 +39,15 @@ export function useWarrantyActivationRequestActions() {
   const [selectedRequest, setSelectedRequest] =
     useState<SelectedWarrantyActivationRequest>(null);
   const reviewMutation = useReviewWarrantyActivationRequest(
+    selectedRequest?.id ?? null,
+  );
+  const cancelMutation = useCancelWarrantyActivationRequest(
+    selectedRequest?.id ?? null,
+  );
+  const deleteMutation = useDeleteWarrantyActivationRequest(
+    selectedRequest?.id ?? null,
+  );
+  const restoreMutation = useRestoreWarrantyActivationRequest(
     selectedRequest?.id ?? null,
   );
 
@@ -73,6 +87,32 @@ export function useWarrantyActivationRequestActions() {
         getLocalizedApiError(error, t, {
           apiErrors: tApiErrors,
           fallbackKey: "reviewError",
+          preferApiMessage: true,
+        }),
+      );
+    }
+  }
+
+  async function confirmLifecycleAction(reason?: string) {
+    if (!selectedRequest || !activeAction) return;
+
+    try {
+      if (activeAction === "cancel") {
+        await cancelMutation.mutateAsync({ reason: reason?.trim() ?? "" });
+        toast.success(t("cancelSuccess"));
+      } else if (activeAction === "delete") {
+        await deleteMutation.mutateAsync({ reason: reason?.trim() ?? "" });
+        toast.success(t("deleteSuccess"));
+      } else if (activeAction === "restore") {
+        await restoreMutation.mutateAsync();
+        toast.success(t("restoreSuccess"));
+      }
+      closeAction();
+    } catch (error) {
+      toast.error(
+        getLocalizedApiError(error, t, {
+          apiErrors: tApiErrors,
+          fallbackKey: "lifecycleActionError",
           preferApiMessage: true,
         }),
       );
@@ -139,8 +179,13 @@ export function useWarrantyActivationRequestActions() {
     certificateActionRequestId,
     certificateAction,
     closeAction,
+    confirmLifecycleAction,
     downloadCertificate,
     isReviewing: reviewMutation.isPending,
+    isLifecyclePending:
+      cancelMutation.isPending ||
+      deleteMutation.isPending ||
+      restoreMutation.isPending,
     openAction,
     review,
     selectedRequest,

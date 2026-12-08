@@ -10,6 +10,8 @@ export type WarrantyActivationRequestStatus =
 
 export type WarrantyActivationRequestSource = "PUBLIC_WEB" | "ADMIN_PORTAL";
 
+export type WarrantyActivationRequestVisibility = "ACTIVE" | "DELETED" | "ALL";
+
 export type WarrantyCertificateStatus = "PENDING" | "GENERATED" | "FAILED";
 
 export type WarrantyCertificateEmailStatus =
@@ -147,6 +149,24 @@ export type WarrantyActivationRequestSummary = {
     username: string;
   } | null;
   reviewedAt: string | null;
+  cancelledById: string | null;
+  cancelledBy: {
+    id: string;
+    displayName: string;
+    email: string;
+    username: string;
+  } | null;
+  cancelledAt: string | null;
+  cancelReason: string | null;
+  deletedById: string | null;
+  deletedBy: {
+    id: string;
+    displayName: string;
+    email: string;
+    username: string;
+  } | null;
+  deletedAt: string | null;
+  deleteReason: string | null;
   activatedWarrantyId: string | null;
   activatedWarranty: {
     id: string;
@@ -271,6 +291,15 @@ export type ListWarrantyActivationRequestsQuery = PaginationQuery & {
   sortBy?: WarrantyActivationRequestSortBy;
   status?: WarrantyActivationRequestStatus;
   warrantyCode?: string;
+  visibility?: WarrantyActivationRequestVisibility;
+};
+
+export type CancelWarrantyActivationRequestBody = {
+  reason: string;
+};
+
+export type DeleteWarrantyActivationRequestBody = {
+  reason: string;
 };
 
 export type ReviewWarrantyActivationRequestBody = {

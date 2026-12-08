@@ -15,11 +15,17 @@ export type WarrantyActivationRequestDirectoryFilters = {
   dateFrom: string;
   dateTo: string;
   status: WarrantyActivationRequestStatusFilter;
+  visibility: "ACTIVE" | "DELETED" | "ALL";
 };
 
 export type WarrantyActivationRequestSort = WarrantyActivationRequestSortBy;
 
-export type WarrantyActivationRequestAction = "approve" | "reject";
+export type WarrantyActivationRequestAction =
+  | "approve"
+  | "reject"
+  | "cancel"
+  | "delete"
+  | "restore";
 
 export type WarrantyActivationRequestCreateFormValues = {
   activationCodeId?: string;

@@ -11,6 +11,7 @@ import { useTranslations } from "next-intl";
 import { WarrantyManagementTabs } from "../warranties/components/warranty-management-tabs";
 import { ReviewWarrantyActivationRequestDialog } from "./components/review-warranty-activation-request-dialog";
 import { WarrantyActivationRequestsDirectoryCard } from "./components/warranty-activation-requests-directory-card";
+import { WarrantyActivationRequestLifecycleDialog } from "./components/warranty-activation-request-lifecycle-dialog";
 import { useWarrantyActivationRequestsDirectory } from "./hooks/use-warranty-activation-requests-directory";
 
 export function WarrantyActivationRequestsView() {
@@ -67,6 +68,7 @@ export function WarrantyActivationRequestsView() {
           onSearchChange={directory.updateSearch}
           onSortChange={directory.toggleSort}
           onStatusChange={directory.updateStatusFilter}
+          onVisibilityChange={directory.updateVisibilityFilter}
           onViewCertificate={directory.actions.viewCertificate}
           pageSize={directory.pageSize}
           search={directory.search}
@@ -88,6 +90,29 @@ export function WarrantyActivationRequestsView() {
           open={
             directory.actions.activeAction === "approve" ||
             directory.actions.activeAction === "reject"
+          }
+          request={directory.actions.selectedRequest}
+        />
+
+        <WarrantyActivationRequestLifecycleDialog
+          action={
+            directory.actions.activeAction === "delete"
+              ? "delete"
+              : directory.actions.activeAction === "restore"
+                ? "restore"
+                : "cancel"
+          }
+          isPending={directory.actions.isLifecyclePending}
+          onConfirm={(reason) => {
+            void directory.actions.confirmLifecycleAction(reason);
+          }}
+          onOpenChange={(open) => {
+            if (!open) directory.actions.closeAction();
+          }}
+          open={
+            directory.actions.activeAction === "cancel" ||
+            directory.actions.activeAction === "delete" ||
+            directory.actions.activeAction === "restore"
           }
           request={directory.actions.selectedRequest}
         />
