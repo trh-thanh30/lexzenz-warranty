@@ -826,6 +826,26 @@ test("production deployment safely cleans only stale project images", async () =
   );
 });
 
+test("production deployment authenticates GHCR with the workflow token identity", async () => {
+  const deployWorkflow = await readFile(
+    path.join(repoRoot, ".github", "workflows", "deploy.yml"),
+    "utf8",
+  );
+
+  assert.match(deployWorkflow, /packages:\s*read/);
+  assert.match(deployWorkflow, /GHCR_USERNAME:\s*\$\{\{ github\.actor \}\}/);
+  assert.match(deployWorkflow, /GHCR_TOKEN:\s*\$\{\{ github\.token \}\}/);
+  assert.match(
+    deployWorkflow,
+    /docker login ghcr\.io --username "\$GHCR_USERNAME" --password-stdin/,
+  );
+  assert.doesNotMatch(
+    deployWorkflow,
+    /GHCR_USERNAME:.*github\.repository_owner/,
+    "a workflow token must not be paired with the repository owner identity",
+  );
+});
+
 test("container runtime stages match the production ports documented for deployment", async () => {
   const ports = { api: 4100, web: 4101, admin: 4102 };
 

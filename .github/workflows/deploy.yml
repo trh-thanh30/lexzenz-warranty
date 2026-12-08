@@ -105,8 +105,8 @@ jobs:
           IMAGE_TAG: ${{ steps.metadata.outputs.image_tag }}
           NEXT_PUBLIC_WEB_URL: ${{ vars.NEXT_PUBLIC_WEB_URL }}
           RUN_MULTI_PRODUCT_ACTIVATION_AUDIT: ${{ vars.RUN_MULTI_PRODUCT_ACTIVATION_AUDIT || 'false' }}
-          GHCR_USERNAME: ${{ secrets.GHCR_USERNAME || github.repository_owner }}
-          GHCR_TOKEN: ${{ secrets.GHCR_READ_TOKEN || secrets.GITHUB_TOKEN }}
+          GHCR_USERNAME: ${{ github.actor }}
+          GHCR_TOKEN: ${{ github.token }}
         with:
           host: ${{ secrets.DEPLOY_HOST }}
           username: ${{ secrets.DEPLOY_USER }}
