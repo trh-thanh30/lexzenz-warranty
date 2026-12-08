@@ -616,7 +616,7 @@ test("API runtime excludes migration and unused build tooling", async () => {
     "brace-expansion@1": "1.1.18",
     "brace-expansion@2": "2.1.4",
     "brace-expansion@5": "5.0.9",
-    "cross-spawn@7": "7.0.6",
+    "cross-spawn@7": "7.1.0",
     "fast-uri@3": "3.1.6",
     "form-data": "4.0.6",
     "glob@10": "10.5.0",
